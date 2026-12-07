@@ -20,7 +20,22 @@ jobs:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
       - uses: gradle/actions/setup-gradle@v4
+      - name: Install SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Compile, test and lint
+        run: |
+          chmod +x gradlew
+          ./gradlew compileDebugKotlin testDebugUnitTest lintDebug --no-daemon
+      - name: Restore private signing backup when configured
+        env:
+          PULSE_KEYSTORE: ${{ secrets.PULSE_TEST_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$PULSE_KEYSTORE" ]; then
+            mkdir -p .signing
+            printf '%s' "$PULSE_KEYSTORE" | base64 --decode > .signing/pulse-test.jks
+          fi
       - name: Restore testing signing identity
+        if: hashFiles('.signing/pulse-test.jks') == ''
         uses: actions/cache@v4
         with:
           path: .signing/pulse-test.jks
@@ -28,12 +43,8 @@ jobs:
           fail-on-cache-miss: true
       - name: Require existing update identity
         run: test -s .signing/pulse-test.jks
-      - name: Install SDK
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
-      - name: Build, test and lint
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug testDebugUnitTest lintDebug --no-daemon
+      - name: Assemble signed update APK
+        run: ./gradlew assembleDebug --no-daemon
       - name: Verify APK signature
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk | tee signing-verification.txt
