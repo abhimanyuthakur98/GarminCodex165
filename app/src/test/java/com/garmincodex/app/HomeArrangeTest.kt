@@ -39,7 +39,8 @@ class HomeArrangeTest {
         val second=compose.onNodeWithTag("arrange-sleep").fetchSemanticsNode().boundsInRoot.center-origin
         grid.performTouchInput { down(first);advanceEventTime(700);moveTo(second,600);up() }
         compose.runOnIdle { assertEquals("sleep",prefs.homeOrder.first()) }
-        compose.onNodeWithContentDescription("Hide Sleep").performClick()
+        grid.performScrollToNode(hasContentDescription("Hide Sleep"))
+        compose.onNodeWithContentDescription("Hide Sleep").assertIsDisplayed().performClick()
         compose.runOnIdle { assertTrue("sleep" in prefs.homeHidden) }
         compose.onNodeWithText("Done").performClick()
         compose.onNodeWithTag("goal-Steps").performScrollTo().performClick()

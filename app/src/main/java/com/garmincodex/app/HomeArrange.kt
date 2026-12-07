@@ -123,8 +123,8 @@ internal fun DashboardPreferences.placeHome(id:String,target:String):DashboardPr
                                 )
                             }) {
                                 ArrangeHomeCard(id,day,goals,sleepNeed,sync,history,Modifier.fillMaxWidth(),target==id && dragging!=id)
-                                IconButton(onClick={onSave(prefs.copy(homeHidden=prefs.homeHidden+id))},modifier=Modifier.align(Alignment.TopEnd).size(48.dp)) {
-                                    Text("−",color=p.primary,fontSize=24.sp,modifier=Modifier.semantics{contentDescription="Hide ${DashboardPreferences.homeName(id)}"})
+                                IconButton(onClick={onSave(prefs.copy(homeHidden=prefs.homeHidden+id))},modifier=Modifier.align(Alignment.TopEnd).size(48.dp).semantics{contentDescription="Hide ${DashboardPreferences.homeName(id)}"}) {
+                                    Box(Modifier.size(26.dp).background(p.background,RoundedCornerShape(13.dp)).border(1.dp,p.primary.copy(alpha=.5f),RoundedCornerShape(13.dp)),contentAlignment=Alignment.Center){Text("−",color=p.primary,fontSize=21.sp)}
                                 }
                             }
                         }
