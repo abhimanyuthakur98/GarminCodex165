@@ -7,8 +7,8 @@ android {
     namespace = "com.garmincodex.app"
     compileSdk = 36
     defaultConfig { applicationId = "com.garmincodex.app"; minSdk = 26; targetSdk = 36; versionCode = 30; versionName = "0.28.0"; manifestPlaceholders["appLabel"] = "Pulse 165" }
-    signingConfigs { getByName("debug") { storeFile = rootProject.file(".signing/pulse-test.jks") } }
-    buildTypes { getByName("debug") { applicationIdSuffix = ".testing2"; manifestPlaceholders["appLabel"] = "Pulse" } }
+    // CI produces unsigned artifacts; durable private signing happens locally.
+    buildTypes { getByName("debug") { applicationIdSuffix = ".personal"; signingConfig = null; manifestPlaceholders["appLabel"] = "Pulse Personal" } }
     buildFeatures { compose = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

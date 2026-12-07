@@ -2,7 +2,9 @@
 
 Swipe directly over cards to scroll in Arrange Home. Reordering starts only after holding a card; a normal swipe never saves a new order. The editor renders the same activity, sleep, weekly and health-stat components as Home, with matching horizontal spacing and full-/half-width layout. It receives the saved goals, sleep target, sync state and history, so previews match the dashboard. A touch shield prevents opening details while arranging without blocking scrolling.
 
-Same application ID and signing identity; install over 0.27.0.
+Pulse Personal is the explicitly authorized replacement: package `com.garmincodex.app.personal`, installed alongside 0.27.0. The old cache-only private key is unavailable, so this release cannot update the old package. Health permissions and preferences must be set again in Personal. Existing Pulse is untouched.
+
+CI builds unsigned APKs; `scripts/sign-apk.ps1` signs locally and verifies the certificate pinned in `signing-certificate.sha256`. The durable keystore and password live in Documents/Codex/PulseSigning with a separate private backup archive. Never regenerate this key for an update, put it in Git, or rely on a CI cache as the sole copy. Future Personal releases use this same package and key.
 
 ## 0.27.0 — hold to arrange and clearer detail screens
 
