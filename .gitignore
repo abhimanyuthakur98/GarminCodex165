@@ -9,3 +9,8 @@ local.properties
 dist/
 
 .signing/
+
+# Never commit private signing material
+*.p12
+*.pfx
+*signing-backup*.zip

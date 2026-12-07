@@ -192,7 +192,7 @@ Tests cover sparse HR/gaps, duplicates, unknown/overlapping stages, midnight sle
 
 ## APK downloads
 
-Open **Actions → Android APK → successful run → Artifacts → Pulse165-debug-<SHA>**. Extract the ZIP and install `app-debug.apk`. Every push builds, tests and lints an installable **debug-signed** APK. Artifacts expire after 30 days. CI debug keys may differ from local builds or prior CI runs; use the local upgrade APK to preserve compatibility with the original locally supplied install. Production release signing/Play publishing is not configured.
+Open **Actions → Android APK → successful run → Artifacts → Pulse-Personal-unsigned-<SHA>** for the unsigned build. It is not installable until signed locally with `scripts/sign-apk.ps1` and the existing Pulse Personal keystore. Never distribute an unsigned artifact as an update. Signing verifies the pinned public certificate; the private key must remain outside the repository.
 
 ## Official references
 
