@@ -1,3 +1,7 @@
+## Release and recovery policy
+
+Every delivered APK must be built from committed changes already pushed to GitHub, with its build commit and verification recorded. See [AGENTS.md](AGENTS.md) for the mandatory release checklist. Source backups and signing-key backups are separate: GitHub stores the app code and public certificate fingerprint, while the private key and password must stay in secure private storage. Keep a recovery copy on a separate drive or in a secure vault; a local archive alone does not protect against losing this computer.
+
 ## 0.28.0 — natural scrolling and full-size arrangement cards
 
 Swipe directly over cards to scroll in Arrange Home. Reordering starts only after holding a card; a normal swipe never saves a new order. The editor renders the same activity, sleep, weekly and health-stat components as Home, with matching horizontal spacing and full-/half-width layout. It receives the saved goals, sleep target, sync state and history, so previews match the dashboard. A touch shield prevents opening details while arranging without blocking scrolling.
