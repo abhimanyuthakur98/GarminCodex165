@@ -15,7 +15,7 @@ $alignedPath = "$OutputApk.aligned.apk"
 & (Join-Path $BuildTools 'zipalign.exe') -f -P 16 4 $UnsignedApk $alignedPath
 if ($LASTEXITCODE -ne 0) { throw 'APK alignment failed' }
 $signer = Join-Path $BuildTools 'lib/apksigner.jar'
-& $Java -jar $signer sign --ks $keyPath --ks-key-alias pulse-personal --ks-pass "file:$passwordPath" --key-pass "file:$passwordPath" --out $OutputApk $alignedPath
+& $Java -jar $signer sign --ks $keyPath --ks-key-alias pulse-personal --ks-pass "file:$passwordPath" --out $OutputApk $alignedPath
 if ($LASTEXITCODE -ne 0) { throw 'APK signing failed' }
 $verification = & $Java -jar $signer verify --verbose --print-certs $OutputApk
 if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed' }
