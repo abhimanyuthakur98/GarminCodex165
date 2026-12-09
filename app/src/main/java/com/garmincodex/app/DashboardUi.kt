@@ -112,6 +112,7 @@ private fun clock(t: Long?) = t?.let { Instant.ofEpochMilli(it).atZone(ZoneId.sy
             when (page) {
                 0 -> {
                     TodayDate(selected, { selected = it }, { journalDate=selected;journalRequest++;page=5 })
+                    if(!preview) SyncStatusStrip(sync,onSync,{page=6})
                     if(!expandedToday) {
                         HomeSections(homeSection,{homeSection=it;scope.launch{scrolls[0].scrollTo(0)}})
                         when(homeSection) {

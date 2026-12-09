@@ -1,3 +1,9 @@
+## 0.29.0 — import clarity and useful metric summaries
+
+Home shows a compact import status with the last import time and a direct retry for failed or partial imports. Metric details also offer retry and sharing controls. Steps, calories and sleep share daily goal progress and week/month summaries with recorded-day coverage, averages and goal-day counts. Missing days stay missing; today is excluded from completed goal-day counts. Total energy never counts towards the active-calorie goal. Activity detail charts and summaries use one source consistently across the selected period.
+
+Same Pulse Personal package and signing certificate as 0.28.0; install as an update.
+
 ## Release and recovery policy
 
 Every delivered APK must be built from committed changes already pushed to GitHub, with its build commit and verification recorded. See [AGENTS.md](AGENTS.md) for the mandatory release checklist. Source backups and signing-key backups are separate: GitHub stores the app code and public certificate fingerprint, while the private key and password must stay in secure private storage. Keep a recovery copy on a separate drive or in a secure vault; a local archive alone does not protect against losing this computer.

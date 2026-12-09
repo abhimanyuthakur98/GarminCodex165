@@ -126,8 +126,18 @@ private fun time(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault(
                 MetricNavigation(selectedDate,{selectedDate=it},range,{range=it})
                 if(range==1) MetricRecordInfo(d,sync,kind)
                 val displayMetric=if(kind=="calories" && d?.activeCalories==null && d?.calories!=null)TrendMetric.ENERGY else detailMetric(kind)
+                val source=d?.activitySource?.takeUnless{it=="legacy"} ?: sync.stepSource
+                val matchingHistory=metricHistory(detailHistory,displayMetric,source)
+                if(sync.lastError.isNotBlank() || unavailableForMetric(sync,if(displayMetric==TrendMetric.ENERGY)"energy" else kind)) {
+                    Row {
+                        TextButton(onClick=onSync,enabled=!sync.busy){Text(if(sync.busy)"Refreshing…" else "Retry import")}
+                        TextButton(onClick=onSettings){Text("Review sharing")}
+                    }
+                }
+                if(range>1 && kind in setOf("steps","calories","energy")) Text(StepWindows.label(source)+" · Health Connect",fontSize=11.sp,color=Lime)
+                if(kind in setOf("steps","calories","sleep")) MetricGoalSummary(matchingHistory,displayMetric,LocalDate.parse(selectedDate),range,goals,need)
                 if(range==1) Text(comparisonText(recentComparison(detailHistory,LocalDate.parse(selectedDate),displayMetric),displayMetric,LocalDate.parse(selectedDate)),fontSize=12.sp,color=Fog)
-                if(range>1) TrendPlot(detailHistory,displayMetric,range,false,{selectedDate=it;range=1},java.time.LocalDate.parse(selectedDate))
+                if(range>1) TrendPlot(matchingHistory,displayMetric,range,false,{selectedDate=it;range=1},java.time.LocalDate.parse(selectedDate))
                 else when (kind) {
                     "steps", "calories" -> {
                         val steps = kind == "steps"; val color = if (steps) Lime else Orange
