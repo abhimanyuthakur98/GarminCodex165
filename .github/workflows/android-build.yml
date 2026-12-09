@@ -22,10 +22,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Install SDK
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
-      - name: Compile, test and lint
+      - name: Compile
         run: |
           chmod +x gradlew
-          ./gradlew compileDebugKotlin testDebugUnitTest lintDebug --no-daemon
+          ./gradlew compileDebugKotlin --no-daemon
+      - name: Unit and UI tests
+        timeout-minutes: 8
+        run: ./gradlew testDebugUnitTest --no-daemon --info
+      - name: Lint
+        run: ./gradlew lintDebug --no-daemon
       - name: Assemble unsigned APK for private local signing
         run: ./gradlew assembleDebug --no-daemon
       - name: Upload unsigned APK
@@ -42,6 +47,7 @@ jobs:
           name: verification-reports
           path: |
             app/build/reports/tests/
+            app/build/test-results/
             app/build/reports/lint-results-debug.html
             app/build/screenshots/
             app/schemas/

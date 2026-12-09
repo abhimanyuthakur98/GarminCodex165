@@ -14,6 +14,13 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    // Runtime Android jars are fetched separately by Robolectric on a cold CI runner.
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    systemProperty("sun.net.client.defaultConnectTimeout", "30000")
+    systemProperty("sun.net.client.defaultReadTimeout", "60000")
+    testLogging { events("started", "passed", "failed", "skipped"); showStandardStreams = true }
+}
 dependencies {
     implementation("com.garmin:fit:21.176.0")
     implementation(platform("androidx.compose:compose-bom:2025.08.00"))

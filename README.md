@@ -6,7 +6,7 @@ Same Pulse Personal package and signing certificate as 0.28.0; install as an upd
 
 ## Release and recovery policy
 
-Every delivered APK must be built from committed changes already pushed to GitHub, with its build commit and verification recorded. See [AGENTS.md](AGENTS.md) for the mandatory release checklist. Source backups and signing-key backups are separate: GitHub stores the app code and public certificate fingerprint, while the private key and password must stay in secure private storage. Keep a recovery copy on a separate drive or in a secure vault; a local archive alone does not protect against losing this computer.
+Batch changes locally, verify the complete candidate on a build branch through GitHub Actions, then update main once the build and signing pass. Every delivered APK must have its source on main, with its build commit and verification recorded. See [AGENTS.md](AGENTS.md) for the release checklist. Source backups and signing-key backups are separate: GitHub stores the app code and public certificate fingerprint, while the private key and password must stay in secure private storage. Keep a recovery copy on a separate drive or in a secure vault; a local archive alone does not protect against losing this computer.
 
 ## 0.28.0 — natural scrolling and full-size arrangement cards
 
@@ -14,7 +14,7 @@ Swipe directly over cards to scroll in Arrange Home. Reordering starts only afte
 
 Pulse Personal is the explicitly authorized replacement: package `com.garmincodex.app.personal`, installed alongside 0.27.0. The old cache-only private key is unavailable, so this release cannot update the old package. Health permissions and preferences must be set again in Personal. Existing Pulse is untouched.
 
-CI builds unsigned APKs; `scripts/sign-apk.ps1` signs locally and verifies the certificate pinned in `signing-certificate.sha256`. The durable keystore and password live in Documents/Codex/PulseSigning with a separate private backup archive. Never regenerate this key for an update, put it in Git, or rely on a CI cache as the sole copy. Future Personal releases use this same package and key.
+CI builds unsigned APKs; `scripts/sign-apk.ps1` signs locally and verifies the certificate pinned in `signing-certificate.sha256`. The durable keystore and password are maintained outside this repository with a separate private backup archive. Never regenerate this key for an update, put it in Git, or rely on a CI cache as the sole copy. Future Personal releases use this same package and key.
 
 ## 0.27.0 — hold to arrange and clearer detail screens
 
