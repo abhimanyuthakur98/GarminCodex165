@@ -38,9 +38,9 @@ internal fun metricPeriod(days:List<ConnectedDay>,metric:TrendMetric,end:LocalDa
         } else {
             Text(metric.format(summary.average),fontSize=24.sp,fontWeight=FontWeight.Bold,color=p.primary)
             Text("Daily average · ${summary.recorded}/$period days recorded",fontSize=12.sp,color=p.muted)
-            if(target!=null) Text("${summary.goalDays}/${summary.completedRecorded} completed recorded days reached your goal",fontSize=13.sp)
-            Text("Missing days are excluded. Today may be partial and is excluded from goal-day counts.",fontSize=11.sp,color=p.muted)
-            if(target!=null) Text("Uses your current target · ${metric.format(target)}",fontSize=11.sp,color=p.muted)
+            if(target!=null) Text("Goal reached · ${summary.goalDays} of ${summary.completedRecorded} completed days",fontSize=13.sp)
+            Text("Missing days excluded · today is partial",fontSize=11.sp,color=p.muted)
+            if(target!=null) Text("Goal days exclude today · current target ${metric.format(target)}",fontSize=11.sp,color=p.muted)
         }
     }
 }

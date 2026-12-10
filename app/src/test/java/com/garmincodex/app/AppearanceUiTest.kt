@@ -28,7 +28,12 @@ class AppearanceUiTest {
             observed=MaterialTheme.colorScheme.primary
             PulseDashboard(emptyList(),SyncState(),DashboardState(),"",null,480,190,55,{},{},{},{},{},{_,_,_->},{},{},{},appearance=style,onAppearance={style=it})
         } }
-        compose.onNodeWithText("Connect").assertDoesNotExist()
+        // Connection setup can be an action on Home, but must not return as a navigation tab.
+        compose.onNode(hasText("Connect") and SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role,androidx.compose.ui.semantics.Role.Tab)).assertDoesNotExist()
+        compose.onNodeWithText("Connect").performClick()
+        compose.onNodeWithText("Connect Health Connect").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back to previous screen").performClick()
+        compose.onNodeWithContentDescription("Back to previous screen").performClick()
         compose.onNodeWithText("Settings").assertDoesNotExist()
         compose.onNodeWithText("Trends").performClick()
         compose.onNodeWithContentDescription("Open Settings").performClick()
