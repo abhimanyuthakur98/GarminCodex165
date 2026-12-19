@@ -1,3 +1,7 @@
+## 0.31.0 — weekly workout dashboard
+
+Select a sport, navigate calendar weeks and tap a day to inspect recorded sessions. Switch between elapsed time and session starts. History searches original imports across all dates. Closely matching FIT and Health Connect sessions are grouped by default in this dashboard only. Tap Separate to inspect both. Original records and check-ins remain available. No additional permissions required.
+
 ## 0.30.0 — arrangement polish and personal setup backup
 
 Arrange Home adds Undo for the last hidden card, labelled drop positions and gradual, frame-paced edge scrolling. Undo restores visibility while keeping any later card-order changes.

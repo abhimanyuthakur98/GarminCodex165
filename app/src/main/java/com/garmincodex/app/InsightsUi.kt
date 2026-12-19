@@ -203,7 +203,7 @@ private fun time(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault(
         if (hours.size > 1) Slider(value = selected.coerceAtLeast(0).toFloat(), onValueChange = { selected = it.roundToInt() }, valueRange = 0f..hours.lastIndex.toFloat(), steps = (hours.size - 2).coerceAtLeast(0), modifier = Modifier.semantics { contentDescription = "Select activity hour" })
     }
 }
-@Composable internal fun InteractiveHeart(d: ConnectedDay?) {
+@Composable internal fun InteractiveHeart(d: ConnectedDay?,sourceLabel:String="Health Connect · nearest recorded 5-minute average") {
     val palette = LocalPulseStyle.current
     val Fog = palette.muted
     val Mint = palette.secondary
@@ -213,7 +213,7 @@ private fun time(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault(
     var selected by remember(points) { mutableIntStateOf(0) }
     val point = points.getOrNull(selected)
     Text(point?.let { "${it.bpm} bpm  ·  ${time(it.time)}" } ?: "No heart-rate records", color = Mint, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-    Text("Health Connect · nearest recorded 5-minute average",color=Fog,fontSize=11.sp)
+    Text(sourceLabel,color=Fog,fontSize=11.sp)
     Canvas(Modifier.fillMaxWidth().height(180.dp).semantics{contentDescription="Heart-rate chart"}.chartScrub(points) { fraction -> if(points.isNotEmpty()){val target=points.first().time.toDouble()+fraction.toDouble()*(points.last().time-points.first().time);selected=points.indices.minBy{abs(points[it].time-target)}} }) {
         if (points.isEmpty()) return@Canvas
         fun x(p: HrPoint) = (p.time - points.first().time).toFloat() / (points.last().time - points.first().time).coerceAtLeast(1) * size.width

@@ -36,18 +36,22 @@ class WorkoutUiTest {
         compose.onNodeWithText("Miles").performClick()
         compose.onNodeWithText("Done").performClick()
         compose.runOnIdle { assertTrue(miles) }
-        compose.onNodeWithText("Morning run").performClick()
-        compose.onNode(hasText("3.11 mi") and hasAnyAncestor(isDialog())).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Sport: Cycling").performClick()
+        compose.onNodeWithText("Morning run").assertDoesNotExist()
+        compose.onNodeWithText("History ›").performScrollTo().performClick()
+        compose.onNodeWithText("Earlier run").assertExists()
+        compose.onNodeWithText("Morning run").performScrollTo().performClick()
+        compose.onAllNodes(hasText("3.11 mi") and hasAnyAncestor(isDialog())).onLast().performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Select pace sample").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress){it(10f)}
         compose.onNodeWithText("+10 min",substring=true).assertExists()
-        compose.onNode(isDialog()).captureRoboImage("build/screenshots/pace-detail.png")
+        compose.onAllNodes(isDialog()).onLast().captureRoboImage("build/screenshots/pace-detail.png")
         compose.onNodeWithText("HEART RATE").performScrollTo()
-        compose.onNode(isDialog()).captureRoboImage("build/screenshots/workout-detail.png")
+        compose.onAllNodes(isDialog()).onLast().captureRoboImage("build/screenshots/workout-detail.png")
         compose.onNodeWithContentDescription("Workout effort").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress){it(8f)}
         compose.onNodeWithContentDescription("Workout soreness").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress){it(3f)}
         compose.onNodeWithText("Save check-in").performScrollTo().performClick()
         compose.runOnIdle {assertEquals(WorkoutCheckIn("w",8,3),ratings.single())}
         compose.onNodeWithText("Check-in saved").assertIsDisplayed()
-        compose.onNode(isDialog()).captureRoboImage("build/screenshots/workout-checkin.png")
+        compose.onAllNodes(isDialog()).onLast().captureRoboImage("build/screenshots/workout-checkin.png")
     }
 }

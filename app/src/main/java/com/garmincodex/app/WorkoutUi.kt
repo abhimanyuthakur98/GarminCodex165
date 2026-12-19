@@ -27,35 +27,8 @@ private fun decimal(value:Double)=String.format(java.util.Locale.US,"%.1f",value
     val Orange = palette.warm
  Column(Modifier.fillMaxWidth().background(palette.surface,RoundedCornerShape(24.dp)).border(1.dp,Color.White.copy(alpha=.06f),RoundedCornerShape(24.dp)).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp),content=content) }
 @Composable internal fun WorkoutLibrary(workouts:List<Workout>, checkIns:List<WorkoutCheckIn>, resting:Int, maximum:Int, onCheckIn:(WorkoutCheckIn)->Unit,onImport:()->Unit,onPermissions:()->Unit,onRemove:(String)->Unit,message:String?,busy:Boolean,miles:Boolean=false,onMiles:(Boolean)->Unit={}) {
-    val palette = LocalPulseStyle.current
-    val Lime = palette.primary
-    val Orange = palette.warm
-
-    var selectedId by remember { mutableStateOf<String?>(null) }
-    var filter by rememberSaveable { mutableStateOf("All") }
-    var window by rememberSaveable { mutableIntStateOf(0) }
-    var toolsOpen by rememberSaveable { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { PageHeading("Workouts","YOUR TRAINING",modifier=Modifier.weight(1f));TextButton(onClick={toolsOpen=!toolsOpen}){Text(if(toolsOpen) "Done" else "Options")} }
-    TrainingSummary(workouts)
-    if(toolsOpen || workouts.isEmpty()) {
-    Row { Button(onClick=onImport,enabled=!busy) { Text(if(busy) "Importing…" else "Import FIT") }; TextButton(onClick=onPermissions) { Text("Allow exercise") } }
-    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { FilterChip(!miles,{onMiles(false)},label={Text("Kilometres")});FilterChip(miles,{onMiles(true)},label={Text("Miles")}) }
-    }
-    message?.let { Text(it,color=Lime,fontSize=12.sp) }
-    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf("All" to 0,"7 days" to 7,"30 days" to 30).forEach { (label,n) -> FilterChip(window==n,{window=n},label={Text(label)}) } }
-    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) { (listOf("All")+workouts.map {it.type}.distinct().sorted()).forEach { type -> FilterChip(filter==type,{filter=type},label={Text(if(type=="All") "All activities" else WorkoutAnalysis.title(type))}) } }
-    val cutoff=if(window==0) Long.MIN_VALUE else LocalDate.now().minusDays((window-1).toLong()).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    val filtered=workouts.filter { (filter=="All" || it.type==filter) && it.start>=cutoff }.sortedByDescending {it.start}
-    if(filtered.isEmpty()) WorkoutCard { Text("No workouts in this view",fontWeight=FontWeight.Bold); Text("Allow Pulse to read Exercise in Health Connect, then sync your device app. If your device app does not share sessions, export an original .fit activity file from that app and use Import FIT. Unzip downloaded archives first.",fontSize=13.sp,color=Color.Gray) }
-    if(filtered.isEmpty() && (filter!="All" || window!=0)) TextButton(onClick={filter="All";window=0}){Text("Reset workout filters")}
-    filtered.forEach { w -> Box(Modifier.clickable(onClickLabel="Open ${w.title}"){selectedId=w.id}) { WorkoutCard {
-        Text(w.title,fontSize=20.sp,fontWeight=FontWeight.SemiBold)
-        Text(workoutTime(w.start),color=palette.muted,fontSize=11.sp)
-        w.distanceMeters?.let { Text(RunningMetrics.distance(it,miles),color=Orange,fontWeight=FontWeight.Bold) }
-        Text("${decimal(minutes(w))} min elapsed · ${if(w.source=="FIT") "FIT file" else "Health Connect"}",fontSize=12.sp)
-        checkIns.firstOrNull {it.workoutId==w.id}?.let { Text("Effort ${it.effort}/10 · soreness ${it.soreness}/10",color=Color.Gray,fontSize=12.sp) }
-    } } }
-    Text("FIT and Health Connect entries remain separate. The same session may appear twice; comparisons stay within one source. Workouts never add a second copy of load to your daily score.",color=Color.Gray,fontSize=11.sp)
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    TrainingDashboard(workouts,checkIns,onImport,onPermissions,message,busy,miles,onMiles){selectedId=it}
     selectedId?.let { id -> workouts.firstOrNull {it.id==id}?.let { w -> WorkoutDetails(w,workouts,checkIns.firstOrNull {it.workoutId==id},resting,maximum,onCheckIn,{onRemove(id);selectedId=null},miles) {selectedId=null} } }
 }
 @Composable internal fun WorkoutDetails(w:Workout,all:List<Workout>,checkIn:WorkoutCheckIn?,resting:Int,maximum:Int,onSave:(WorkoutCheckIn)->Unit,onRemove:()->Unit,miles:Boolean=false,onClose:()->Unit) {
@@ -83,16 +56,16 @@ private fun decimal(value:Double)=String.format(java.util.Locale.US,"%.1f",value
         RunningDetails(w,miles)
         WorkoutCard {
             Text("HEART RATE",fontWeight=FontWeight.Bold)
-            InteractiveHeart(ConnectedDay(date=Instant.ofEpochMilli(w.start).atZone(ZoneId.systemDefault()).toLocalDate().toString(),chart=chart))
+            InteractiveHeart(ConnectedDay(date=Instant.ofEpochMilli(w.start).atZone(ZoneId.systemDefault()).toLocalDate().toString(),chart=chart),if(w.source=="FIT")"FIT · recorded session" else "Health Connect · session window")
             Text(if(points.isEmpty()) "No HR samples supplied for this session." else "Original samples: ${points.minOf {it.bpm}}–${points.maxOf {it.bpm}} bpm. Chart uses grouped averages for long sessions.",fontSize=11.sp,color=Color.Gray)
         }
-        WorkoutCard {
+        if(load.coveredMinutes>0) WorkoutCard {
             Text("TIME IN HR RESERVE ZONES",fontWeight=FontWeight.Bold)
             val entrance=chartEntrance()
             listOf("Below 30%","30–50%","50–60%","60–70%","70–80%","80–90%","90%+").forEachIndexed { i,label ->
                 val value=load.zoneMinutes.getOrElse(i){0.0}
                 Text("$label · ${decimal(value)} min",fontSize=12.sp)
-                LinearProgressIndicator(progress={ (value/(load.zoneMinutes.maxOrNull() ?: 1.0).coerceAtLeast(1.0)).toFloat()*entrance },modifier=Modifier.fillMaxWidth(),color=Lime)
+                LinearProgressIndicator(progress={ (value/load.zoneMinutes.sum().coerceAtLeast(.001)).toFloat()*entrance },modifier=Modifier.fillMaxWidth(),color=Lime)
             }
             Text("Profile: resting $resting / maximum $maximum bpm. Gaps over 5 minutes contribute no time. Paused-session samples are not excluded.",fontSize=11.sp,color=Color.Gray)
         }
