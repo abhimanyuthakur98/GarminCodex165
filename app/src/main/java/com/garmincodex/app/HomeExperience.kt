@@ -34,8 +34,8 @@ import kotlin.math.roundToInt
     Row(Modifier.fillMaxWidth().testTag("home-sections"),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         tabs.forEach { (label,icon) ->
             val active=selected==label
-            val tint by androidx.compose.animation.animateColorAsState(if(active)p.primary else p.muted,label="home-category")
-            Row(Modifier.weight(if(active)2.4f else 1f).height(48.dp).clip(RoundedCornerShape(26.dp)).background(if(active)p.primary.copy(alpha=.15f) else androidx.compose.ui.graphics.Color.Transparent).selectable(active,role=Role.Tab,onClick={onSelect(label)}).semantics{contentDescription=label},verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
+            val tint by androidx.compose.animation.animateColorAsState(if(active)tileInk(p.primary) else p.muted,label="home-category")
+            Row(Modifier.weight(if(active)2.4f else 1f).height(48.dp).clip(RoundedCornerShape(26.dp)).background(if(active)p.primary else p.surface).selectable(active,role=Role.Tab,onClick={onSelect(label)}).semantics{contentDescription=label},verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
                 Icon(androidx.compose.ui.res.painterResource(icon),null,tint=tint,modifier=Modifier.size(21.dp))
                 if(active) Text(" "+if(label=="Favourites")"My day" else label,fontSize=12.sp,color=tint,maxLines=1)
             }

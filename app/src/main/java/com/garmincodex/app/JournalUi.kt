@@ -27,7 +27,14 @@ private val JournalMuted=Color(0xFFA4B2AB)
     var clear by remember {mutableStateOf(false)}
     var lastRequest by rememberSaveable{mutableIntStateOf(openRequest)}
     LaunchedEffect(openRequest){if(lastRequest!=openRequest){date=initialDate;tab=0;month=YearMonth.from(LocalDate.parse(initialDate)).toString();lastRequest=openRequest}}
-    PageHeading("Your journal","DAILY REFLECTION")
+    Row(verticalAlignment=Alignment.CenterVertically) {
+        PageHeading("Your journal","DAILY REFLECTION",modifier=Modifier.weight(1f))
+        LocalJourney.current?.let { journey ->
+            if(journey.selected.date.toString()==date) TextButton(onClick=journey.show) {
+                Text(if(journey.selected.logged)"✓ 10 XP" else "Reflect ›",color=Medal)
+            }
+        }
+    }
     val sections=listOf("Check-in","Patterns","Calendar","Rhythm")
     PulseTabs(sections,sections[tab],{tab=sections.indexOf(it)},scrollable=false)
     when(tab) {

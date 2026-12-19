@@ -44,20 +44,20 @@ internal fun calorieTileValue(day:ConnectedDay?):CalorieTileValue {
 }
 
 @Composable private fun GoalTile(label:String,value:Double?,goal:Int?,unit:String,colour:Color,icon:Int,date:String,tag:String,reveal:Float,modifier:Modifier,onClick:()->Unit,unavailable:String="No record · view details") {
-    val ink=colour
+    val ink=Color(0xFF1A1722)
     val complete=value!=null && goal!=null && goal>0 && value>=goal
     var replay by remember(date){mutableIntStateOf(0)}
     val numberHeight=with(androidx.compose.ui.platform.LocalDensity.current){41.sp.toDp()}
     val anchor=rememberAnchor()
-    Box(modifier.then(anchor.modifier).testTag("card-$label").lightCard(LocalPulseStyle.current,ink,24,.22f)) {
+    Box(modifier.then(anchor.modifier).testTag("card-$label").clip(RoundedCornerShape(26.dp)).background(Brush.linearGradient(listOf(lerp(colour,Color.White,.48f),colour)))) {
         Column(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=9.dp),verticalArrangement=Arrangement.spacedBy(1.dp)) {
             Column(Modifier.fillMaxWidth().testTag(tag).clickable(role=Role.Button,onClick={anchor.open(onClick)}),verticalArrangement=Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                    Text(label,color=Color.White,fontSize=13.sp,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f))
-                    Box(Modifier.size(28.dp).background(ink.copy(alpha=.22f),RoundedCornerShape(10.dp)),contentAlignment=Alignment.Center){Icon(painterResource(icon),null,tint=ink,modifier=Modifier.size(18.dp))}
+                    Text(label,color=ink,fontSize=14.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                    Box(Modifier.size(28.dp).background(ink.copy(alpha=.10f),RoundedCornerShape(10.dp)),contentAlignment=Alignment.Center){Icon(painterResource(icon),null,tint=ink,modifier=Modifier.size(18.dp))}
                 }
                 Box(Modifier.fillMaxWidth().height(numberHeight),contentAlignment=Alignment.CenterStart) {
-                    androidx.compose.foundation.text.BasicText(value?.let{String.format(Locale.getDefault(),"%,d",it.roundToInt())} ?: "—",maxLines=1,autoSize=androidx.compose.foundation.text.TextAutoSize.StepBased(24.sp,39.sp),style=androidx.compose.ui.text.TextStyle(color=Color.White,fontWeight=FontWeight.Bold,letterSpacing=(-1.5).sp))
+                    androidx.compose.foundation.text.BasicText(value?.let{String.format(Locale.getDefault(),"%,d",it.roundToInt())} ?: "—",maxLines=1,autoSize=androidx.compose.foundation.text.TextAutoSize.StepBased(24.sp,39.sp),style=androidx.compose.ui.text.TextStyle(color=ink,fontWeight=FontWeight.Black,letterSpacing=(-1.5).sp))
                 }
                 Text(unit+if(goal!=null) " · goal "+String.format(Locale.getDefault(),"%,d",goal) else " · active + resting",color=ink,fontSize=10.sp,minLines=1,maxLines=2)
                 GoalGauge(if(goal!=null && value!=null)(value/goal.coerceAtLeast(1)).toFloat()*reveal else null,ink,label=="Steps")
@@ -90,7 +90,7 @@ internal fun calorieTileValue(day:ConnectedDay?):CalorieTileValue {
     val reveal=chartEntrance(day?.date ?: "")
     fun stamp(t:Long?)=t?.let{Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))} ?: "—"
     val anchor=rememberAnchor()
-    Box(Modifier.then(anchor.modifier).fillMaxWidth().lightCard(LocalPulseStyle.current,ink,26,.32f)) {
+    Box(Modifier.then(anchor.modifier).fillMaxWidth().lightCard(LocalPulseStyle.current,ink,28,.5f)) {
         Column(Modifier.padding(if(compact)14.dp else 16.dp),verticalArrangement=Arrangement.spacedBy(if(compact)4.dp else 8.dp)) {
             Column(Modifier.fillMaxWidth().clickable(role=Role.Button,onClickLabel="Sleep details",onClick={anchor.open(onClick)}),verticalArrangement=Arrangement.spacedBy(if(compact)4.dp else 8.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {

@@ -33,13 +33,15 @@ import androidx.compose.ui.text.font.FontWeight
     val palette = LocalPulseStyle.current
     val Lime = palette.primary
 
-    Surface(Modifier.navigationBarsPadding(),color=palette.background,shadowElevation=0.dp) {
+    Surface(Modifier.navigationBarsPadding().padding(horizontal=8.dp,vertical=5.dp),shape=RoundedCornerShape(30.dp),color=palette.surface,shadowElevation=4.dp) {
         Row(Modifier.fillMaxWidth().padding(horizontal=8.dp,vertical=2.dp),horizontalArrangement=Arrangement.SpaceEvenly) {
+            val journey=LocalJourney.current
             listOf(0 to "Today",4 to "Workouts",1 to "Trends",5 to "Journal").forEach { (index,label) ->
-                val selectedBackground by animateColorAsState(if(page==index) Lime.copy(.15f) else Color.Transparent,label="dock-selection")
+                if(index==1 && journey!=null) Box(Modifier.align(Alignment.CenterVertically).size(50.dp).background(Medal,RoundedCornerShape(20.dp)).clickable(role=Role.Button,onClick=journey.show).semantics{contentDescription="Weekly quest"},contentAlignment=Alignment.Center) { Text("✦",fontSize=30.sp,color=Color(0xFF211700),fontWeight=FontWeight.Black) }
+                val selectedBackground by animateColorAsState(if(page==index) Color.Transparent else Color.Transparent,label="dock-selection")
                 val tint by animateColorAsState(if(page==index) Lime else palette.muted,label="dock-tint")
                 Column(Modifier.weight(1f).then(if(index==5) Modifier.semantics{contentDescription="Journal"} else Modifier).selectable(page==index,role=Role.Tab,onClick={onPage(index)}).padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                    Box(Modifier.width(50.dp).height(32.dp).background(selectedBackground,RoundedCornerShape(18.dp)),contentAlignment=Alignment.Center){DockIcon(index,tint)}
+                    Box(Modifier.width(40.dp).height(28.dp).background(selectedBackground,RoundedCornerShape(18.dp)),contentAlignment=Alignment.Center){DockIcon(index,tint)}
                     BasicText(label,modifier=Modifier.fillMaxWidth(),maxLines=1,autoSize=TextAutoSize.StepBased(10.sp,12.sp),style=TextStyle(color=tint,textAlign=androidx.compose.ui.text.style.TextAlign.Center,fontWeight=if(page==index) FontWeight.Bold else FontWeight.Medium))
 
                 }
@@ -56,7 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 
     Column(Modifier.fillMaxWidth().lightCard(palette,accent).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(5.dp).background(accent,RoundedCornerShape(4.dp)))
+            Box(Modifier.width(3.dp).height(14.dp).background(accent,RoundedCornerShape(4.dp)))
             Text(title,color=accent,fontSize=10.sp,fontWeight=FontWeight.SemiBold,letterSpacing=1.sp)
         };content()
     }

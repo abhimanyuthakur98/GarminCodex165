@@ -60,14 +60,24 @@ import java.time.format.DateTimeFormatter
     val today=LocalDate.now()
     val zone=ZoneId.systemDefault()
     var sport by rememberSaveable{mutableStateOf("Overview")}
-    var week by rememberSaveable{mutableLongStateOf(today.minusDays(today.dayOfWeek.value-1L).toEpochDay())}
-    var selected by rememberSaveable{mutableIntStateOf(-1)}
+    val focus=LocalFocusDate.current
+    var lastFocus by rememberSaveable { mutableLongStateOf(focus.toEpochDay()) }
+    var week by rememberSaveable(focus){mutableLongStateOf(focus.minusDays(focus.dayOfWeek.value-1L).toEpochDay())}
+    var selected by rememberSaveable(focus){mutableIntStateOf(if(focus==today)-1 else focus.dayOfWeek.value-1)}
     var options by rememberSaveable{mutableStateOf(false)}
     var history by rememberSaveable{mutableStateOf(false)}
     var more by remember{mutableStateOf(false)}
     var calendar by remember{mutableStateOf(false)}
     var combine by rememberSaveable{mutableStateOf(true)}
     var sessions by rememberSaveable{mutableStateOf(false)}
+    LaunchedEffect(focus) {
+        if(lastFocus!=focus.toEpochDay()){
+            lastFocus=focus.toEpochDay()
+            week=lastFocus-focus.dayOfWeek.value+1
+            selected=if(focus==today)-1 else focus.dayOfWeek.value-1
+            sport="Overview"
+        }
+    }
     val start=LocalDate.ofEpochDay(week)
     val dates=(0..6).map{start.plusDays(it.toLong())}
     val index=remember(ratings){ratings.associateBy{it.workoutId}}
@@ -84,7 +94,7 @@ import java.time.format.DateTimeFormatter
     fun choose(name:String){sport=name;selected=-1;more=false}
     val fmt=DateTimeFormatter.ofPattern("d MMM")
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-        Text("Workouts",fontSize=34.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+        PageHeading("Workouts","TRAINING LOG",modifier=Modifier.weight(1f))
         TextButton(onClick={options=!options}){Text(if(options)"Done" else "Options")}
     }
     if(options || raw.isEmpty()){
@@ -96,7 +106,7 @@ import java.time.format.DateTimeFormatter
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
         (main+"More").forEach{name->
             val active=name==sport || name=="More" && sport !in main
-            Box(Modifier.weight(1f).heightIn(min=48.dp).background(if(active)p.primary else Color.Transparent,RoundedCornerShape(17.dp)).selectable(active,role=Role.Tab,onClick={if(name=="More")more=true else choose(name)}).semantics{contentDescription="Sport: $name"},contentAlignment=Alignment.Center){
+            Box(Modifier.weight(1f).heightIn(min=48.dp).background(if(active)p.primary else p.surface,RoundedCornerShape(17.dp)).selectable(active,role=Role.Tab,onClick={if(name=="More")more=true else choose(name)}).semantics{contentDescription="Sport: $name"},contentAlignment=Alignment.Center){
                 SportIcon(name,if(active)tileInk(p.primary) else p.muted)
                 if(name=="More")DropdownMenu(more,{more=false}){
                     ((originals.map(::sportOf)+"Swimming").distinct()-main.toSet()).sorted().forEach{label->DropdownMenuItem(text={Text(label)},onClick={choose(label)})}

@@ -1,3 +1,9 @@
+## 0.38.0 — Weekly quest
+
+The gold star opens the selected week's challenges. Move uses a step goal or completed workout, Rest uses sleep duration and Reflect uses a saved journal check-in. Each awards 10 XP once per local day. Weekly badges unlock at 30, 90 and 150 XP. Results recalculate from local history and current goals. No account or additional permission is required. Hide challenges under Settings → Overview. This display preference stays on the device.
+
+Today sets the date for Journal, the Trends window and the initial training week. Opening a date from the quest board updates this context.
+
 ## 0.37.0 — metric transitions and readable history
 
 Today expands supported metric tiles from the tapped position and reverses the animation on dismissal. The activity summary uses the local time, sleep history and recorded goals. Trends uses labelled axes, bars for totals and lines for other measurements. Average, low and high use recorded days only. Select a point or use the date controls to inspect a day.

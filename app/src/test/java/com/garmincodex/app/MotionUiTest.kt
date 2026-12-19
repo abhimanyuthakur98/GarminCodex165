@@ -43,6 +43,19 @@ class MotionUiTest {
         compose.onNodeWithText("Close view").assertDoesNotExist()
         compose.mainClock.autoAdvance=true
     }
+    @Test fun questLinksToSelectedJournalDay() {
+        System.setProperty("roborazzi.test.record","true")
+        val today=java.time.LocalDate.now()
+        val day=previewDay(today.toString())
+        compose.setContent { PulseTheme {
+            PulseDashboard(listOf(day),SyncState(lastSync=1),DashboardState(),"",null,480,190,55,{},{},{},{},{},{_,_,_->},{},{},{})
+        } }
+        compose.onNodeWithContentDescription("Weekly quest").performClick()
+        compose.onNodeWithText("WEEKLY QUEST").assertIsDisplayed()
+        compose.onNode(isDialog()).captureRoboImage("build/screenshots/weekly-quest.png")
+        compose.onNodeWithText("Reflect").performScrollTo().performClick()
+        compose.onNodeWithText(today.toString()).assertExists()
+    }
     @Test fun narrowRingsAndMissingActiveEnergy() {
         System.setProperty("roborazzi.test.record", "true")
         var requested = false

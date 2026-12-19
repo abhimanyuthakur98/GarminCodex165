@@ -30,7 +30,7 @@ private val Lavender=Color(0xFFC0AFF5)
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
         if(onBack!=null) IconButton(onClick=onBack,modifier=Modifier.semantics{contentDescription="Back to previous screen"}) { Icon(painterResource(R.drawable.symbol_arrow_back),null,tint=palette.primary) }
         Column(Modifier.weight(1f)) {
-            if(date!=null) Text(LocalDate.parse(date).format(DateTimeFormatter.ofPattern("d MMM yyyy"))+"  ▾",fontSize=21.sp,fontWeight=FontWeight.Bold,modifier=Modifier.clickable(onClickLabel="Show date navigation",onClick=toggleDate).semantics{contentDescription="Pulse 165"})
+            if(date!=null) Text(LocalDate.parse(date).format(DateTimeFormatter.ofPattern("d MMM yyyy"))+"  ▾",fontSize=22.sp,fontWeight=FontWeight.Black,letterSpacing=(-.7).sp,modifier=Modifier.clickable(onClickLabel="Show date navigation",onClick=toggleDate).semantics{contentDescription="Pulse 165"})
             else Text("PULSE",color=palette.primary,fontSize=17.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp,modifier=Modifier.semantics{contentDescription="Pulse 165"})
             val imported=if(lastSync>0) Instant.ofEpochMilli(lastSync).atZone(ZoneId.systemDefault()) else null
             Text(if(busy) (if(lastSync>0) "Refreshing · saved stats available" else "Importing health data…") else imported?.let{"Updated "+it.format(DateTimeFormatter.ofPattern(if(it.toLocalDate()==LocalDate.now()) "HH:mm" else "d MMM · HH:mm"))} ?: "Your health, together",fontSize=10.sp,color=palette.muted)

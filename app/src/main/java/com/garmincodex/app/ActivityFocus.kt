@@ -41,14 +41,21 @@ internal fun movementWeek(end:LocalDate,history:List<ConnectedDay>,day:Connected
         while(true){ kotlinx.coroutines.delay(60000);value=java.time.LocalDateTime.now() }
     }
     val summary=dayStory(day,history,goals,sync,now)
-    Column(Modifier.then(anchor.modifier).fillMaxWidth()
-        .padding(horizontal=4.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text("Daily activity",color=tone,fontSize=13.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
-            Text("7 days · Steps",color=ink.copy(.8f),fontSize=12.sp)
+    val journey=LocalJourney.current
+    Column(Modifier.then(anchor.modifier).fillMaxWidth().lightCard(p,tone,32,.24f)
+        .padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                Text("Daily activity",color=tone,fontSize=12.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
+                Text(if(index==6)summary else date.format(DateTimeFormatter.ofPattern("EEE, d MMM"))+" · "+
+                    (record?.steps?.let { "%,d steps".format(it) } ?: "No steps shared"),color=ink,fontWeight=FontWeight.Bold,fontSize=21.sp,lineHeight=25.sp,letterSpacing=(-.5).sp)
+                Text("Steps  /  7 days",color=p.muted,fontSize=11.sp)
+            }
+            if(journey!=null) Column(Modifier.clickable(role=Role.Button,onClick=journey.show),horizontalAlignment=Alignment.CenterHorizontally) {
+                QuestSeal(journey.selected,Modifier.size(84.dp))
+                Text("${journey.selected.points} XP  ›",color=Medal,fontWeight=FontWeight.Bold,fontSize=12.sp)
+            }
         }
-        Text(if(index==6)summary else date.format(DateTimeFormatter.ofPattern("EEE, d MMM"))+" · "+
-            (record?.steps?.let { "%,d steps".format(it) } ?: "No steps shared"),color=ink,fontWeight=FontWeight.Bold,fontSize=26.sp,lineHeight=30.sp,letterSpacing=(-.8).sp)
         Row(Modifier.fillMaxWidth().padding(top=6.dp)) {
             week.forEachIndexed { i,(d,item) ->
                 val steps=item?.steps
@@ -56,8 +63,8 @@ internal fun movementWeek(end:LocalDate,history:List<ConnectedDay>,day:Connected
                 Column(Modifier.weight(1f).selectable(selected,onClick={index=i})
                     .semantics { contentDescription="Steps on $d, "+(steps?.toString() ?: "not shared") },
                     horizontalAlignment=Alignment.CenterHorizontally) {
-                    Canvas(Modifier.fillMaxWidth().height(48.dp)) {
-                        val w=size.width*.46f
+                    Canvas(Modifier.fillMaxWidth().height(34.dp)) {
+                        val w=size.width*.64f
                         val h=size.height
                         val x=(size.width-w)/2
                         val r=CornerRadius(w*.35f)

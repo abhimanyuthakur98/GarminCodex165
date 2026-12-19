@@ -46,9 +46,9 @@ private fun ageNumber(value:Double)=String.format(Locale.US,"%.1f",value)
     key(section) { Column(pageMotion(section),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         when(section) {
             "Overview" -> {
-                Row(Modifier.fillMaxWidth().lightCard(palette,palette.violet,30,.31f).padding(20.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) {
+                Row(Modifier.fillMaxWidth().lightCard(palette,palette.violet,32,.46f).padding(20.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                        Text("EXPERIMENTAL FITNESS AGE",fontSize=9.sp,color=AgeMuted,letterSpacing=1.sp)
+                        Text("EXPERIMENTAL FITNESS AGE",fontSize=10.sp,color=Medal,letterSpacing=1.sp)
                         androidx.compose.foundation.text.BasicText(result.age?.let(::ageNumber) ?: "Learning",maxLines=1,autoSize=androidx.compose.foundation.text.TextAutoSize.StepBased(24.sp,54.sp),style=androidx.compose.ui.text.TextStyle(color=Color.White,fontWeight=FontWeight.Bold))
                         Text(result.age?.let{"${ageNumber(abs(it-goals.age!!))} years ${if(it<=goals.age) "below" else "above"} your age"} ?: "${result.days}/14 qualifying days",fontSize=12.sp,color=AgeMint)
                     }

@@ -29,6 +29,7 @@ internal enum class TrendMetric(val title:String,val unit:String) {
     val Lime = palette.primary
 
     var metricName by rememberSaveable{mutableStateOf(TrendMetric.SLEEP.name)}
+    val focus=LocalFocusDate.current
     val metric=TrendMetric.valueOf(metricName)
     var mode by rememberSaveable{mutableStateOf("History")}
     var period by rememberSaveable{mutableIntStateOf(7)}
@@ -38,29 +39,29 @@ internal enum class TrendMetric(val title:String,val unit:String) {
         PageHeading("Trends","YOUR HISTORY",modifier=Modifier.weight(1f))
         if(onAge!=null) FilledTonalButton(onClick=onAge){Text("Fitness Age")}
     }
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-        Box {OutlinedButton(onClick={menu=true}){Text(metric.title+" ▾")};DropdownMenu(menu,{menu=false}){TrendMetric.entries.forEach{m->DropdownMenuItem(text={Text(m.title)},onClick={metricName=m.name;menu=false})}}}
-        if(mode!="Weekly") Box {OutlinedButton(onClick={periodMenu=true}){Text("$period days ▾")};DropdownMenu(periodMenu,{periodMenu=false}){listOf(7,14,30).forEach{n->DropdownMenuItem(text={Text("$n days")},onClick={period=n;periodMenu=false})}}}
+    Row(Modifier.fillMaxWidth().lightCard(palette,palette.primary,24,.15f).padding(horizontal=10.dp,vertical=4.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+        Box {TextButton(onClick={menu=true}){Text(metric.title+" ▾")};DropdownMenu(menu,{menu=false}){TrendMetric.entries.forEach{m->DropdownMenuItem(text={Text(m.title)},onClick={metricName=m.name;menu=false})}}}
+        if(mode!="Weekly") Box {TextButton(onClick={periodMenu=true}){Text("$period days ▾")};DropdownMenu(periodMenu,{periodMenu=false}){listOf(7,14,30).forEach{n->DropdownMenuItem(text={Text("$n days")},onClick={period=n;periodMenu=false})}}}
     }
     PulseTabs(listOf("History","Usual range","Weekly"),mode,{mode=it},scrollable=false)
-    key(metric,mode,period) {
+    key(metric,mode,period,focus) {
         Column(pageMotion(Triple(metric,mode,period)),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             if(mode=="Weekly") {
-                val report=DailyCoach.weekly(days,LocalDate.now(),metric::value)
+                val report=DailyCoach.weekly(days,focus,metric::value)
                 JournalCard("WEEKLY AVERAGES") {
                     Text(metric.format(report.current),fontSize=32.sp,fontWeight=FontWeight.Bold)
                     MetricBars(listOf(Triple("Last 7 days",report.current,metric.format(report.current)),Triple("Previous 7",report.previous,metric.format(report.previous))))
                     Text("${report.currentDays}/7 days recorded · previous ${report.previousDays}/7",color=Color.Gray,fontSize=12.sp)
                     Text(if(report.currentDays==7 && report.previousDays==7) "7 recorded days in each week" else "Partial weeks · compare with care",color=Lime,fontSize=12.sp)
-                    Text("Today excluded",color=Color.Gray,fontSize=11.sp)
+                    Text(if(focus==LocalDate.now())"Today excluded" else "Before $focus",color=Color.Gray,fontSize=11.sp)
                 }
             } else {
-                TrendPlot(days,metric,period,mode=="Usual range",onDay)
+                TrendPlot(days,metric,period,mode=="Usual range",onDay,focus)
             }
         }
     }
     HorizontalDivider(color=palette.line)
-    TrendOverview(days)
+    if(focus==LocalDate.now()) TrendOverview(days)
 }
 @Composable internal fun TrendPlot(days:List<ConnectedDay>,metric:TrendMetric,period:Int,baseline:Boolean,onDay:(String)->Unit,endDate:LocalDate=LocalDate.now()) {
     val palette = LocalPulseStyle.current
@@ -96,7 +97,7 @@ internal enum class TrendMetric(val title:String,val unit:String) {
         }
         Text(if(known.isEmpty())"No records in this period" else
             "Average  ${metric.format(known.average())}    ·    ${known.size} of $period days",fontSize=14.sp)
-        val height=184.dp
+        val height=186.dp
         Row(Modifier.fillMaxWidth().padding(top=10.dp)){
             Column(Modifier.width(49.dp).height(height),verticalArrangement=Arrangement.SpaceBetween){
                 for(i in 4 downTo 0){

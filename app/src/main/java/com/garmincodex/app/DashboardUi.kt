@@ -96,14 +96,38 @@ private fun clock(t: Long?) = t?.let { Instant.ofEpochMilli(it).atZone(ZoneId.sy
         scope.launch{scrolls[0].scrollTo(0)}
     }
     val cardOrigin=remember { CardOrigin() }
-    CompositionLocalProvider(LocalCardOrigin provides cardOrigin) {
+    val context=androidx.compose.ui.platform.LocalContext.current
+    val options=remember(context){context.getSharedPreferences("pulse.journey",android.content.Context.MODE_PRIVATE)}
+    var challenges by remember { mutableStateOf(options.getBoolean("enabled",true)) }
+    var board by rememberSaveable { mutableStateOf(false) }
+    val focus=LocalDate.parse(selected)
+    val week=remember(focus,days,workouts,journal,goals,needState,foregroundRequest) {
+        questWeek(focus,days,workouts,journal,goals,needState,ZoneId.systemDefault(),System.currentTimeMillis())
+    }
+    val journey=if(challenges && !preview)JourneyState(week[focus.dayOfWeek.value-1],week){board=true} else null
+    if(board && journey!=null) QuestBoard(journey,LocalDate.now(),goals,needState,{board=false}) { action,date ->
+        board=false
+        selected=date.toString()
+        calendarOpen=false
+        expandedToday=false
+        homeSection="Favourites"
+        page=when(action){
+            "Reflect" -> {journalDate=selected;journalRequest++;5}
+            "history" -> 1
+            "train" -> 4
+            else -> {detail=if(action=="Rest")"sleep" else "steps";0}
+        }
+        val destination=page
+        scope.launch { scrolls[destination].scrollTo(0) }
+    }
+    CompositionLocalProvider(LocalCardOrigin provides cardOrigin, LocalFocusDate provides focus, LocalJourney provides journey) {
     Scaffold(containerColor = Ink, topBar = {
         Column(Modifier.statusBarsPadding().padding(horizontal=18.dp,vertical=4.dp)) {
             PulseHeader(sync.busy,onSync,sync.lastSync,page!=3 && page!=6,date=selected.takeIf{page==0},toggleDate={calendarOpen=!calendarOpen},onSettings={if(page!=3 && page!=6){settingsReturnPage=page;page=3}},onBack=if(page==2) ({page=ageReturn}) else if(page==3 || page==6) ({page=if(page==6)3 else settingsReturnPage}) else null)
             if(sync.busy) LinearProgressIndicator(progress={sync.progress},modifier=Modifier.fillMaxWidth().height(2.dp),color=Blue,trackColor=Card)
         }
     }, snackbarHost={SnackbarHost(notices)}, bottomBar = {
-        if(page!=3 && page!=6) PulseDock(if(page==2)1 else page) { target -> focusManager.clearFocus();calendarOpen=false;if(target==5 && page!=5){journalDate=if(page==0)selected else LocalDate.now().toString();journalRequest++;scope.launch{scrolls[5].scrollTo(0)}};if(page==target) { if(target==0){selected=LocalDate.now().toString();expandedToday=false;homeSection="Favourites"};scope.launch{scrolls[target].animateScrollTo(0)} } else page=target }
+        if(page!=3 && page!=6) PulseDock(if(page==2)1 else page) { target -> focusManager.clearFocus();calendarOpen=false;if(target==5 && page!=5){journalDate=selected;journalRequest++;scope.launch{scrolls[5].scrollTo(0)}};if(page==target) { if(target==0){selected=LocalDate.now().toString();expandedToday=false;homeSection="Favourites"};scope.launch{scrolls[target].animateScrollTo(0)} } else page=target }
     }) { padding ->
         val pullState=androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing=sync.busy,onRefresh={if(!sync.busy)onSync()},state=pullState,modifier=Modifier.padding(padding).fillMaxSize().testTag("refresh-surface"),indicator={
@@ -183,6 +207,13 @@ private fun clock(t: Long?) = t?.let { Instant.ofEpochMilli(it).atZone(ZoneId.sy
                     }
                     SettingsMenuRow("Colours & accent","Presets or your own custom colour",R.drawable.symbol_settings){settingsSection="Appearance"}
                     SettingsMenuRow("Arrange Home","Choose and reorder your favourites",R.drawable.symbol_home){editHome=true}
+                    Row(Modifier.fillMaxWidth().lightCard(palette,Medal).padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)){
+                            Text("Weekly challenges",fontWeight=FontWeight.Bold)
+                            Text("Show progress rings, XP and badges",color=Muted,fontSize=12.sp)
+                        }
+                        Switch(checked=challenges,onCheckedChange={challenges=it;options.edit().putBoolean("enabled",it).apply()},modifier=Modifier.semantics{contentDescription="Show weekly challenges"})
+                    }
                     SetupBackupCard(setupBusy,onExportSetup,onImportSetup)
                     }
                     if(settingsSection=="Layout") { OutlinedButton(onClick={editHome=true}){Text("Edit home favourites")};DashboardEditor(preferences,onPreferences) }

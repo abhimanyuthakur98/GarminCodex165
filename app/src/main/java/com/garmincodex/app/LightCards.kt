@@ -13,11 +13,11 @@ import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.unit.dp
 
 internal fun Modifier.lightCard(p:PulseStyle,accent:Color,radius:Int=26,intensity:Float=.18f):Modifier {
-    val shape=RoundedCornerShape((radius*.76f).dp)
+    val shape=RoundedCornerShape(radius.dp)
     return clip(shape).background(p.surface).drawWithCache {
-        val glow=Brush.radialGradient(listOf(accent.copy(alpha=intensity*.56f),accent.copy(alpha=0f)),
-            Offset(size.width*.95f,size.height*.05f),maxOf(1f,size.minDimension*1.03f))
-        val haze=Brush.verticalGradient(listOf(Color.White.copy(.035f),Color.Transparent,Color.Black.copy(.23f)))
+        val glow=Brush.radialGradient(listOf(accent.copy(alpha=intensity*.88f),accent.copy(alpha=0f)),
+            Offset(size.width*.08f,size.height*.05f),maxOf(1f,size.minDimension*1.03f))
+        val haze=Brush.verticalGradient(listOf(Color.White.copy(.035f),Color.Transparent,Color.Black.copy(.14f)))
         onDrawBehind { drawRect(haze);drawRect(glow) }
     }
 }
@@ -27,7 +27,7 @@ internal fun Modifier.lightCard(p:PulseStyle,accent:Color,radius:Int=26,intensit
         val f=progress?.coerceIn(0f,1f) ?: 0f
         val w=size.width
         val h=size.height
-        val track=Color.White.copy(.12f)
+        val track=Color.Black.copy(.12f)
         if(steps) {
             val pitch=w/10
             repeat(10) { i ->
@@ -41,7 +41,7 @@ internal fun Modifier.lightCard(p:PulseStyle,accent:Color,radius:Int=26,intensit
                 if(fill>0) {
                     drawCircle(ink.copy(.05f),pitch,Offset(x+width/2,h*.62f))
                     clipRect(top=h-height*fill) {
-                        drawRoundRect(Brush.verticalGradient(listOf(lerp(ink,Color.White,.45f),ink,lerp(ink,Color.Blue,.45f)),top,h),Offset(x,top),Size(width,height),r)
+                        drawRoundRect(Brush.verticalGradient(listOf(ink.copy(.65f),ink,ink),top,h),Offset(x,top),Size(width,height),r)
                     }
                 }
             }
@@ -58,7 +58,7 @@ internal fun Modifier.lightCard(p:PulseStyle,accent:Color,radius:Int=26,intensit
             if(f>0) {
                 val path=curve(f)
                 drawPath(path,ink.copy(.13f),style=stroke(16f))
-                drawPath(path,Brush.horizontalGradient(listOf(Color(0xFFFF486D),ink,Color(0xFFFFDA72))),style=stroke(6f))
+                drawPath(path,Brush.horizontalGradient(listOf(ink.copy(.56f),ink,ink)),style=stroke(6f))
                 drawCircle(Brush.radialGradient(listOf(ink,Color.Transparent),point(f),h*.6f),h*.6f,point(f))
                 drawCircle(Color.White,4.dp.toPx(),point(f))
             }
