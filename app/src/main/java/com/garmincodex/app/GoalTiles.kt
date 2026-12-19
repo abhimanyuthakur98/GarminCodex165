@@ -48,9 +48,10 @@ internal fun calorieTileValue(day:ConnectedDay?):CalorieTileValue {
     val complete=value!=null && goal!=null && goal>0 && value>=goal
     var replay by remember(date){mutableIntStateOf(0)}
     val numberHeight=with(androidx.compose.ui.platform.LocalDensity.current){41.sp.toDp()}
-    Box(modifier.testTag("card-$label").lightCard(LocalPulseStyle.current,ink,24,.22f)) {
+    val anchor=rememberAnchor()
+    Box(modifier.then(anchor.modifier).testTag("card-$label").lightCard(LocalPulseStyle.current,ink,24,.22f)) {
         Column(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=9.dp),verticalArrangement=Arrangement.spacedBy(1.dp)) {
-            Column(Modifier.fillMaxWidth().testTag(tag).clickable(role=Role.Button,onClick=onClick),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.fillMaxWidth().testTag(tag).clickable(role=Role.Button,onClick={anchor.open(onClick)}),verticalArrangement=Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                     Text(label,color=Color.White,fontSize=13.sp,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f))
                     Box(Modifier.size(28.dp).background(ink.copy(alpha=.22f),RoundedCornerShape(10.dp)),contentAlignment=Alignment.Center){Icon(painterResource(icon),null,tint=ink,modifier=Modifier.size(18.dp))}
@@ -63,7 +64,7 @@ internal fun calorieTileValue(day:ConnectedDay?):CalorieTileValue {
             }
             Box(Modifier.fillMaxWidth().heightIn(min=48.dp),contentAlignment=Alignment.CenterStart) {
                 if(complete) TextButton(onClick={replay++},contentPadding=PaddingValues(0.dp),modifier=Modifier.testTag("replay-$label-$replay").semantics{contentDescription="Celebrate $label goal"}){Text("Goal reached ✦",color=ink,fontSize=11.sp)}
-                else Text(if(value==null || goal==null)unavailable else "${(goal-value).coerceAtLeast(0.0).roundToInt()} to go",modifier=Modifier.fillMaxWidth().clickable(role=Role.Button,onClick=onClick),color=ink,fontSize=11.sp,minLines=1)
+                else Text(if(value==null || goal==null)unavailable else "${(goal-value).coerceAtLeast(0.0).roundToInt()} to go",modifier=Modifier.fillMaxWidth().clickable(role=Role.Button,onClick={anchor.open(onClick)}),color=ink,fontSize=11.sp,minLines=1)
             }
         }
         GoalCelebration(complete,replay,Modifier.matchParentSize())
@@ -88,9 +89,10 @@ internal fun calorieTileValue(day:ConnectedDay?):CalorieTileValue {
     val colours=listOf(Color(0xFF8F75E8),colour,LocalPulseStyle.current.secondary,LocalPulseStyle.current.warm)
     val reveal=chartEntrance(day?.date ?: "")
     fun stamp(t:Long?)=t?.let{Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))} ?: "—"
-    Box(Modifier.fillMaxWidth().lightCard(LocalPulseStyle.current,ink,26,.32f)) {
+    val anchor=rememberAnchor()
+    Box(Modifier.then(anchor.modifier).fillMaxWidth().lightCard(LocalPulseStyle.current,ink,26,.32f)) {
         Column(Modifier.padding(if(compact)14.dp else 16.dp),verticalArrangement=Arrangement.spacedBy(if(compact)4.dp else 8.dp)) {
-            Column(Modifier.fillMaxWidth().clickable(role=Role.Button,onClickLabel="Sleep details",onClick=onClick),verticalArrangement=Arrangement.spacedBy(if(compact)4.dp else 8.dp)) {
+            Column(Modifier.fillMaxWidth().clickable(role=Role.Button,onClickLabel="Sleep details",onClick={anchor.open(onClick)}),verticalArrangement=Arrangement.spacedBy(if(compact)4.dp else 8.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Icon(painterResource(R.drawable.symbol_bedtime),null,tint=ink,modifier=Modifier.size(22.dp));Text("Sleep",color=Color.White,fontWeight=FontWeight.SemiBold)}
                 Text("Goal ${need/60}h ${need%60}m",fontSize=11.sp,color=ink)

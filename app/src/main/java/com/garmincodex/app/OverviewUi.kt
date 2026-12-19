@@ -24,7 +24,8 @@ import kotlin.math.roundToInt
         label.contains("sleep",true) -> p.violet
         else -> p.primary
     }
-    Column(modifier.lightCard(p,tone,23,.29f).then(if(onClick!=null)Modifier.clickable(role=Role.Button,onClick=onClick) else Modifier).padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+    val anchor=rememberAnchor()
+    Column(modifier.then(anchor.modifier).lightCard(p,tone,23,.29f).then(if(onClick!=null)Modifier.clickable(role=Role.Button,onClick={anchor.open(onClick)}) else Modifier).padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
         Text(label,color=tone,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
         androidx.compose.foundation.text.BasicText(value,maxLines=1,autoSize=androidx.compose.foundation.text.TextAutoSize.StepBased(18.sp,32.sp),style=androidx.compose.ui.text.TextStyle(color=Color.White,fontWeight=FontWeight.Bold,letterSpacing=(-.7).sp))
         Text(caption,color=p.muted,fontSize=10.sp)

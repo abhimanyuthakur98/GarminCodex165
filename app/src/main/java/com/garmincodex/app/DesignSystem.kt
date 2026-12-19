@@ -36,10 +36,10 @@ import androidx.compose.ui.text.font.FontWeight
     Surface(Modifier.navigationBarsPadding(),color=palette.background,shadowElevation=0.dp) {
         Row(Modifier.fillMaxWidth().padding(horizontal=8.dp,vertical=2.dp),horizontalArrangement=Arrangement.SpaceEvenly) {
             listOf(0 to "Today",4 to "Workouts",1 to "Trends",5 to "Journal").forEach { (index,label) ->
-                val selectedBackground by animateColorAsState(if(page==index) Lime else Color.Transparent,label="dock-selection")
+                val selectedBackground by animateColorAsState(if(page==index) Lime.copy(.15f) else Color.Transparent,label="dock-selection")
                 val tint by animateColorAsState(if(page==index) Lime else palette.muted,label="dock-tint")
                 Column(Modifier.weight(1f).then(if(index==5) Modifier.semantics{contentDescription="Journal"} else Modifier).selectable(page==index,role=Role.Tab,onClick={onPage(index)}).padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                    Box(Modifier.width(50.dp).height(32.dp).background(selectedBackground,RoundedCornerShape(18.dp)),contentAlignment=Alignment.Center){DockIcon(index,if(page==index)tileInk(Lime) else tint)}
+                    Box(Modifier.width(50.dp).height(32.dp).background(selectedBackground,RoundedCornerShape(18.dp)),contentAlignment=Alignment.Center){DockIcon(index,tint)}
                     BasicText(label,modifier=Modifier.fillMaxWidth(),maxLines=1,autoSize=TextAutoSize.StepBased(10.sp,12.sp),style=TextStyle(color=tint,textAlign=androidx.compose.ui.text.style.TextAlign.Center,fontWeight=if(page==index) FontWeight.Bold else FontWeight.Medium))
 
                 }

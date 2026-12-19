@@ -1,3 +1,7 @@
+## 0.37.0 — metric transitions and readable history
+
+Today expands supported metric tiles from the tapped position and reverses the animation on dismissal. The activity summary uses the local time, sleep history and recorded goals. Trends uses labelled axes, bars for totals and lines for other measurements. Average, low and high use recorded days only. Select a point or use the date controls to inspect a day.
+
 ## 0.36.0 — daily flow
 
 Today opens on the selected date with one activity summary. Inspect a bar and choose Open day to see that date throughout Today. Tap the date for calendar controls. Journal opens the selected day from Today. Trends opens Fitness Age and preserves your chart on return. Workouts and Journal use the same section controls. Healthy imports show their timestamp in the header. The source link opens connection details.

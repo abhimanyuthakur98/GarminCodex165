@@ -35,15 +35,20 @@ internal fun movementWeek(end:LocalDate,history:List<ConnectedDay>,day:Connected
     val max=maxOf(goal.toLong(),week.maxOfOrNull { it.second?.steps ?: 0L } ?: 0L)
     val reveal=chartEntrance(end)
     val tone=p.primary
-    val ink=tileInk(tone)
-    Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(tone,lerp(tone,p.secondary,.58f))),RoundedCornerShape(30.dp))
-        .padding(horizontal=18.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+    val ink=Color.White
+    val anchor=rememberAnchor()
+    val now by produceState(java.time.LocalDateTime.now()) {
+        while(true){ kotlinx.coroutines.delay(60000);value=java.time.LocalDateTime.now() }
+    }
+    val summary=dayStory(day,history,goals,sync,now)
+    Column(Modifier.then(anchor.modifier).fillMaxWidth()
+        .padding(horizontal=4.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text("Daily activity",color=ink,fontSize=16.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+            Text("Daily activity",color=tone,fontSize=13.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
             Text("7 days · Steps",color=ink.copy(.8f),fontSize=12.sp)
         }
-        Text(if(index==6)dailyTakeaway(day,sync,goals) else date.format(DateTimeFormatter.ofPattern("EEE, d MMM"))+" · "+
-            (record?.steps?.let { "%,d steps".format(it) } ?: "No steps shared"),color=ink,fontWeight=FontWeight.SemiBold,fontSize=20.sp,lineHeight=23.sp)
+        Text(if(index==6)summary else date.format(DateTimeFormatter.ofPattern("EEE, d MMM"))+" · "+
+            (record?.steps?.let { "%,d steps".format(it) } ?: "No steps shared"),color=ink,fontWeight=FontWeight.Bold,fontSize=26.sp,lineHeight=30.sp,letterSpacing=(-.8).sp)
         Row(Modifier.fillMaxWidth().padding(top=6.dp)) {
             week.forEachIndexed { i,(d,item) ->
                 val steps=item?.steps
@@ -51,28 +56,28 @@ internal fun movementWeek(end:LocalDate,history:List<ConnectedDay>,day:Connected
                 Column(Modifier.weight(1f).selectable(selected,onClick={index=i})
                     .semantics { contentDescription="Steps on $d, "+(steps?.toString() ?: "not shared") },
                     horizontalAlignment=Alignment.CenterHorizontally) {
-                    Canvas(Modifier.fillMaxWidth().height(55.dp)) {
-                        val w=size.width*.62f
+                    Canvas(Modifier.fillMaxWidth().height(48.dp)) {
+                        val w=size.width*.46f
                         val h=size.height
                         val x=(size.width-w)/2
                         val r=CornerRadius(w*.35f)
                         drawRoundRect(ink.copy(.075f),Offset(x,0f),Size(w,h),r)
                         if(steps!=null) {
                             val filled=(h*steps.toFloat()/max*reveal).coerceIn(2.dp.toPx(),h)
-                            drawRoundRect(if(selected)ink else ink.copy(.49f),Offset(x,h-filled),Size(w,filled),r)
+                            drawRoundRect(if(selected)tone else tone.copy(.45f),Offset(x,h-filled),Size(w,filled),r)
                         } else drawCircle(ink.copy(.45f),2.dp.toPx(),Offset(size.width/2,h-5.dp.toPx()))
                         if(steps!=null && steps>=goal && reveal>.9f)
-                            drawCircle(tone,2.dp.toPx(),Offset(size.width/2,(h-h*steps.toFloat()/max+6.dp.toPx()).coerceAtMost(h-2.dp.toPx())))
+                            drawCircle(p.background,2.dp.toPx(),Offset(size.width/2,(h-h*steps.toFloat()/max+6.dp.toPx()).coerceAtMost(h-2.dp.toPx())))
                     }
                     Text(d.format(DateTimeFormatter.ofPattern("EE")).take(2),fontSize=11.sp,color=ink,fontWeight=if(selected)FontWeight.Black else FontWeight.Normal)
                 }
             }
         }
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text(if(day==null || day.activitySource=="legacy")"Check source ›" else StepWindows.label(day.activitySource)+" ›",
+            Text(if(record==null || record.activitySource=="legacy")"Check source ›" else StepWindows.label(record.activitySource)+" ›",
                 color=ink,fontSize=12.sp,modifier=Modifier.weight(1f).clickable(onClick=onConnection).padding(vertical=8.dp))
             Text(if(index==6)"Step details ↗" else "Open day ↗",color=ink,fontWeight=FontWeight.Bold,fontSize=12.sp,
-                modifier=Modifier.clickable { if(index==6)onDetail("steps") else onDate(date.toString()) }.padding(vertical=8.dp))
+                modifier=Modifier.clickable { if(index==6)anchor.open { onDetail("steps") } else onDate(date.toString()) }.padding(vertical=8.dp))
         }
     }
 }
@@ -87,4 +92,28 @@ internal fun movementWeek(end:LocalDate,history:List<ConnectedDay>,day:Connected
         Text("Steps  ·  ${steps.count { it>=goals.steps }} reached  /  ${steps.size} recorded")
         Text("Active calories  ·  ${active.count { it>=goals.activeCalories }} reached  /  ${active.size} recorded")
     }
+}
+
+internal fun dayStory(day:ConnectedDay?,history:List<ConnectedDay>,goals:PersonalGoals,sync:SyncState,
+    now:java.time.LocalDateTime):String {
+    if(day==null || sync.lastError.isNotBlank() || unavailableForMetric(sync,"activity"))return dailyTakeaway(day,sync,goals)
+    val date=LocalDate.parse(day.date)
+    if(date!=now.toLocalDate())return day.steps?.let { "%,d steps on %s".format(it,date.format(DateTimeFormatter.ofPattern("d MMM"))) } ?: "No steps shared for this day"
+    if(now.hour<11 && day.asleep!=null && !unavailableForMetric(sync,"sleep")){
+        val prior=movementWeek(date,history,day).dropLast(1).mapNotNull { it.second?.asleep }
+        val sleep="${day.asleep/60}h ${day.asleep%60}m asleep"
+        if(prior.size<3)return sleep+" last night"
+        val delta=day.asleep-prior.average().toInt()
+        return sleep+when {
+            delta==0 -> " · on your recent average"
+            delta>0 -> " · $delta min above your recent average"
+            else -> " · ${-delta} min below your recent average"
+        }
+    }
+    if(now.hour>=18 && day.steps!=null) {
+        val hits=movementWeek(date,history,day).mapNotNull { it.second?.steps }.count { it>=goals.steps }
+        if(day.steps>=goals.steps)return "Step goal reached on $hits of the last 7 days"
+        if(day.activeCalories==null)return "%,d steps recorded so far".format(day.steps)
+    }
+    return dailyTakeaway(day,sync,goals)
 }

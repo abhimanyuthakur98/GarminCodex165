@@ -13,13 +13,13 @@ import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.unit.dp
 
 internal fun Modifier.lightCard(p:PulseStyle,accent:Color,radius:Int=26,intensity:Float=.18f):Modifier {
-    val shape=RoundedCornerShape(radius.dp)
+    val shape=RoundedCornerShape((radius*.76f).dp)
     return clip(shape).background(p.surface).drawWithCache {
-        val glow=Brush.radialGradient(listOf(accent.copy(alpha=intensity),accent.copy(alpha=0f)),
-            Offset(size.width*.87f,size.height*.88f),maxOf(1f,size.minDimension*1.03f))
+        val glow=Brush.radialGradient(listOf(accent.copy(alpha=intensity*.56f),accent.copy(alpha=0f)),
+            Offset(size.width*.95f,size.height*.05f),maxOf(1f,size.minDimension*1.03f))
         val haze=Brush.verticalGradient(listOf(Color.White.copy(.035f),Color.Transparent,Color.Black.copy(.23f)))
         onDrawBehind { drawRect(haze);drawRect(glow) }
-    }.border(1.dp,Color.White.copy(.075f),shape)
+    }
 }
 
 @Composable internal fun GoalGauge(progress:Float?,ink:Color,steps:Boolean) {

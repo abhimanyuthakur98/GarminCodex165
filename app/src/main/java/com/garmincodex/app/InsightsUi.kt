@@ -45,8 +45,7 @@ private fun fmt(n: Double) = String.format(Locale.US, "%.1f", n)
 private fun time(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
 @Composable private fun InsightPanel(content: @Composable ColumnScope.() -> Unit) {
     val palette = LocalPulseStyle.current
-    val Slate = palette.surface
- Column(Modifier.fillMaxWidth().background(Slate, RoundedCornerShape(24.dp)).border(1.dp, Color.White.copy(alpha = .06f), RoundedCornerShape(24.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content) }
+ Column(Modifier.fillMaxWidth().padding(vertical=10.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content) }
 @Composable private fun Caption(text: String) {
     val palette = LocalPulseStyle.current
     val Fog = palette.muted
@@ -103,7 +102,7 @@ private fun time(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault(
         }
     }
 }
-@Composable internal fun MetricDetails(kind: String, d: ConnectedDay?, goals: PersonalGoals, need: Int, maximum: Int, resting: Int, onGoals: (PersonalGoals) -> Unit, sync:SyncState=SyncState(), onPermissions:()->Unit={}, onSettings:()->Unit={}, onSourceApp:()->Unit={}, onSync:()->Unit={}, history:List<ConnectedDay> = emptyList(), initialDate:String=d?.date ?: java.time.LocalDate.now().toString(), onClose: () -> Unit) {
+@Composable internal fun MetricDetails(kind: String, d: ConnectedDay?, goals: PersonalGoals, need: Int, maximum: Int, resting: Int, onGoals: (PersonalGoals) -> Unit, sync:SyncState=SyncState(), onPermissions:()->Unit={}, onSettings:()->Unit={}, onSourceApp:()->Unit={}, onSync:()->Unit={}, history:List<ConnectedDay> = emptyList(), initialDate:String=d?.date ?: java.time.LocalDate.now().toString(), origin:androidx.compose.ui.geometry.Rect?=null, onClose: () -> Unit) {
     val palette = LocalPulseStyle.current
     val Lime = palette.primary
     val Orange = palette.warm
@@ -116,15 +115,14 @@ private fun time(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault(
     val shown=detailHistory.firstOrNull{it.date==selectedDate}
     var edit by remember { mutableStateOf(false) }
 
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = palette.background) {
-            Column(Modifier.then(pageMotion(kind)).safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    MetricWindow(kind,origin,onClose) { close ->
+        Surface(Modifier.fillMaxSize(),color=Color.Transparent) {
+            Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val d=shown
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { TextButton(onClick = onClose) { Text("‹ Back") }; Spacer(Modifier.weight(1f)); if (kind == "steps" || kind == "calories") TextButton(onClick = { edit = true }) { Text("Edit goal") } }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { TextButton(onClick = close) { Text("‹ Back") }; Spacer(Modifier.weight(1f)); if (kind == "steps" || kind == "calories") TextButton(onClick = { edit = true }) { Text("Edit goal") } }
                 if (edit) InlineGoalForm(kind, goals, onGoals) { edit = false }
-                Text(detailMetric(kind).title,fontSize=26.sp,fontWeight=FontWeight.Bold)
+                Text(detailMetric(kind).title,fontSize=34.sp,fontWeight=FontWeight.Bold)
                 MetricNavigation(selectedDate,{selectedDate=it},range,{range=it})
-                if(range==1) MetricRecordInfo(d,sync,kind)
                 val displayMetric=if(kind=="calories" && d?.activeCalories==null && d?.calories!=null)TrendMetric.ENERGY else detailMetric(kind)
                 val source=d?.activitySource ?: sync.stepSource
                 val matchingHistory=metricHistory(detailHistory,displayMetric,source)
@@ -135,29 +133,33 @@ private fun time(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault(
                     }
                 }
                 if(range>1 && kind in setOf("steps","calories","energy")) Text(if(source=="legacy")"Activity source not confirmed" else StepWindows.label(source)+" · Health Connect",fontSize=11.sp,color=Lime)
-                if(kind in setOf("steps","calories","sleep")) MetricGoalSummary(matchingHistory,displayMetric,LocalDate.parse(selectedDate),range,goals,need)
-                if(range==1) Text(comparisonText(recentComparison(detailHistory,LocalDate.parse(selectedDate),displayMetric),displayMetric,LocalDate.parse(selectedDate)),fontSize=12.sp,color=Fog)
+                if(range>1 && kind in setOf("steps","calories","sleep")) MetricGoalSummary(matchingHistory,displayMetric,LocalDate.parse(selectedDate),range,goals,need)
                 if(range>1) TrendPlot(matchingHistory,displayMetric,range,false,{selectedDate=it;range=1},java.time.LocalDate.parse(selectedDate))
                 else when (kind) {
                     "steps", "calories" -> {
                         val steps = kind == "steps"; val color = if (steps) Lime else Orange
                         val showTotal = !steps && d?.activeCalories == null && d?.calories != null
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) { Text((if (steps) d?.steps?.toDouble() else if (showTotal) d?.calories else d?.activeCalories)?.roundToInt()?.let { String.format(Locale.US, "%,d", it) } ?: "—", fontSize = 58.sp, fontWeight = FontWeight.Bold, color = color); Text(if (steps) "steps" else if (showTotal) "total kcal" else "active kcal", color = Fog, modifier = Modifier.padding(bottom = 12.dp)) }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) { Text((if (steps) d?.steps?.toDouble() else if (showTotal) d?.calories else d?.activeCalories)?.roundToInt()?.let { String.format(Locale.US, "%,d", it) } ?: "—", fontSize = 49.sp, fontWeight = FontWeight.Bold, color = color); Text(if (steps) "steps" else if (showTotal) "total kcal" else "active kcal", color = Fog, modifier = Modifier.padding(bottom = 12.dp)) }
                         Text(if(showTotal)"Active goal ${goals.activeCalories} kcal · active calories not shared" else "Daily goal ${if (steps) goals.steps else goals.activeCalories} · tap Edit goal to change", color = Fog, fontSize = 12.sp)
                         if (!steps && d?.activeCalories==null) CalorieRepair(d,sync,onPermissions,onSettings,onSourceApp,onSync)
-                        if (!steps) CalorieBreakdown(d)
                         if (steps) ChartExplanation("Daily totals use the full calendar day. Cumulative records are not spread across hours. Choose your activity source in Settings → Connections & imports.")
                         InsightPanel {
                             Caption("Hourly ${if (steps) "steps" else if (showTotal) "total energy" else "active energy"}")
                             HourlyChart(HourBucket.decode(d?.hourly ?: ""), steps, color, showTotal,metricSource(d,kind))
                             ChartExplanation("Tap or drag across a bar to inspect its time interval. Empty intervals are missing, not zero. Cumulative step records stay in the daily total without an invented hourly breakdown.")
                         }
+                        if (!steps) CalorieBreakdown(d)
                     }
                     "resting", "hrv", "energy" -> { val metric=detailMetric(kind);InsightPanel { Caption(metric.title);Text(metric.format(d?.let(metric::value)),fontSize=32.sp);Text("Imported daily measurement",color=Fog) } }
                     "hr" -> { InsightPanel { Caption("Heart rate • tap or scrub"); InteractiveHeart(d) }; HeartPanel(d); InsightPanel { Caption("Resting heart rate & HRV"); Text("Resting HR: ${d?.restingHr?.roundToInt()?.let { "$it bpm" } ?: "Not shared"}"); Text("HRV: ${d?.hrv?.roundToInt()?.let { "$it ms RMSSD" } ?: "Not shared"}"); Text("Imported daily measurements. Availability depends on your device app.",color=Fog,fontSize=12.sp) }; Text("Chart values are five-minute averages; daily low/high use original imported samples. Long gaps are not interpolated.", color = Fog, fontSize = 12.sp) }
                     "sleep" -> { SleepPanel(d,need,false);SleepStageExplorer(d) }
                     "recovery" -> { RecoveryPanel(d); InsightPanel { Caption("How this score is built"); Text("Resting HR: ${d?.restingHr?.roundToInt()?.toString() ?: "Not supplied"} · HRV: ${d?.hrv?.roundToInt()?.toString() ?: "Not supplied"}", color = Fog, fontSize = 12.sp); Text("40% sleep goal completion\n20% sleep efficiency\n40% overnight HR versus your baseline", lineHeight = 27.sp); Text("Requires 3 previous baseline nights. Missing stages or insufficient HR keep the score unavailable. HRV and Body Battery are not fabricated.", color = Fog, fontSize = 12.sp) } }
                     else -> { StrainPanel(d, maximum, resting); InsightPanel { Caption("HR reserve contribution"); Text("Each minute has a zone weight: 0, 1, 2, 3, 5, 8 or 12. Accumulated weighted minutes map onto a bounded 0–21 score.", color = Fog); Text("${d?.coveredMinutes ?: 0} minutes of measured coverage", color = Lime) } }
+                }
+                if(range==1) {
+                    Text(comparisonText(recentComparison(detailHistory,LocalDate.parse(selectedDate),displayMetric),displayMetric,LocalDate.parse(selectedDate)),fontSize=14.sp,color=Fog)
+                    if(kind in setOf("steps","calories","sleep")) MetricGoalSummary(matchingHistory,displayMetric,LocalDate.parse(selectedDate),range,goals,need)
+                    MetricRecordInfo(d,sync,kind)
                 }
                 if(range==1 && kind in setOf("steps","calories","sleep")) DetailWeek(detailHistory,LocalDate.parse(selectedDate),displayMetric){selectedDate=it}
                 Text("Health Connect · ${d?.date ?: "No data"}", color = Fog, fontSize = 10.sp)

@@ -22,6 +22,27 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MotionUiTest {
     @get:Rule val compose = createComposeRule()
+    @Test fun metricWindowOpensAndClosesOnTheAnimationClock() {
+        var open by mutableStateOf(true)
+        val source=androidx.compose.ui.geometry.Rect(10f,100f,120f,220f)
+        val size=androidx.compose.ui.geometry.Size(320f,740f)
+        assertEquals(source,expansionRect(source,size,0f))
+        assertEquals(androidx.compose.ui.geometry.Rect(0f,0f,320f,740f),expansionRect(source,size,1f))
+        assertEquals(5f,expansionRect(source,size,.5f).left,0.01f)
+        compose.mainClock.autoAdvance=false
+        compose.setContent { PulseTheme {
+            if(open)MetricWindow("steps",source,{open=false}) { close ->
+                androidx.compose.material3.Button(onClick=close){androidx.compose.material3.Text("Close view")}
+            }
+        } }
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Close view").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("Close view").assertExists()
+        compose.mainClock.advanceTimeBy(400)
+        compose.onNodeWithText("Close view").assertDoesNotExist()
+        compose.mainClock.autoAdvance=true
+    }
     @Test fun narrowRingsAndMissingActiveEnergy() {
         System.setProperty("roborazzi.test.record", "true")
         var requested = false

@@ -95,6 +95,8 @@ private fun clock(t: Long?) = t?.let { Instant.ofEpochMilli(it).atZone(ZoneId.sy
         else preview=false
         scope.launch{scrolls[0].scrollTo(0)}
     }
+    val cardOrigin=remember { CardOrigin() }
+    CompositionLocalProvider(LocalCardOrigin provides cardOrigin) {
     Scaffold(containerColor = Ink, topBar = {
         Column(Modifier.statusBarsPadding().padding(horizontal=18.dp,vertical=4.dp)) {
             PulseHeader(sync.busy,onSync,sync.lastSync,page!=3 && page!=6,date=selected.takeIf{page==0},toggleDate={calendarOpen=!calendarOpen},onSettings={if(page!=3 && page!=6){settingsReturnPage=page;page=3}},onBack=if(page==2) ({page=ageReturn}) else if(page==3 || page==6) ({page=if(page==6)3 else settingsReturnPage}) else null)
@@ -228,9 +230,12 @@ private fun clock(t: Long?) = t?.let { Instant.ofEpochMilli(it).atZone(ZoneId.sy
     }
     }
     }
+    }
     if(arrangeHome) HomeArrange(preferences,day,onPreferences,{arrangeHome=false;editHome=true},{arrangeHome=false},goals,needState,sync,days)
     if(editHome) HomeEditor(preferences,onPreferences){editHome=false}
-    detail?.let { MetricDetails(it, day, goals, needState, maxState, restState, onGoals, sync, onConnect, onHealthSettings, onSourceApp, onSync,history=if(preview)listOfNotNull(day) else days,initialDate=selected) { detail = null } }
+    detail?.let { kind ->
+        val anchor=remember(kind){cardOrigin.take()}
+        MetricDetails(kind, day, goals, needState, maxState, restState, onGoals, sync, onConnect, onHealthSettings, onSourceApp, onSync,history=if(preview)listOfNotNull(day) else days,initialDate=selected,origin=anchor) { detail = null } }
     goalEditor?.let { GoalEditor(it, goals, { goalEditor = null }, onGoals) }
     if (profile) ProfileDialog(needState, maxState, restState, { profile = false }) { n, m, r -> needState = n; maxState = m; restState = r; onProfile(n, m, r); profile = false }
     if (clear) AlertDialog(onDismissRequest = { clear = false }, title = { Text("Clear imported data?") }, text = { Text("Removes imported history and revokes Pulse’s Health Connect access. Source originals and separate BLE recordings are unchanged.") }, confirmButton = { TextButton(onClick = { onClear(); clear = false }) { Text("Clear & disconnect") } }, dismissButton = { TextButton(onClick = { clear = false }) { Text("Cancel") } })
