@@ -70,7 +70,7 @@ internal fun expansionRect(start:Rect,size:Size,t:Float):Rect =
             clipPath(path) {
                 drawRect(p.background.copy(alpha=(t*4).coerceAtMost(1f)))
                 drawRect(Brush.verticalGradient(listOf(accent.copy(alpha=.24f*t),Color.Transparent),bounds.top,bounds.top+bounds.height*.58f))
-                drawContent()
+                this@drawWithContent.drawContent()
             }
         }) {
             Box(Modifier.fillMaxSize().graphicsLayer {
