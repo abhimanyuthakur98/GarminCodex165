@@ -1,3 +1,11 @@
+## 0.30.0 — arrangement polish and personal setup backup
+
+Arrange Home adds Undo for the last hidden card, labelled drop positions and gradual, frame-paced edge scrolling. Undo restores visibility while keeping any later card-order changes.
+
+Settings → Overview now exports and restores a small JSON settings file through Android's document picker. Backups include colours, goals, sleep/heart-rate targets, age, wake time, units, activity source and both dashboard layouts. Restore validates the entire file and shows a confirmation preview before applying it. Invalid, oversized or unsupported backups are rejected. Restored settings survive app restarts and trigger a fresh health import; existing health history and journal entries are retained. Health permissions, reminders, health records and journal contents are not included in this settings backup.
+
+Same Pulse Personal package and signing certificate; install over 0.29.0.
+
 ## 0.29.0 — import clarity and useful metric summaries
 
 Home shows a compact import status with the last import time and a direct retry for failed or partial imports. Metric details also offer retry and sharing controls. Steps, calories and sleep share daily goal progress and week/month summaries with recorded-day coverage, averages and goal-day counts. Missing days stay missing; today is excluded from completed goal-day counts. Total energy never counts towards the active-calorie goal. Activity detail charts and summaries use one source consistently across the selected period.

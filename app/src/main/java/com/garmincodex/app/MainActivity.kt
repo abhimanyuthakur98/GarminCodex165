@@ -20,6 +20,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.android.ext.android.get
 
@@ -29,6 +32,41 @@ class MainActivity : ComponentActivity() {
     private var foregroundDate by mutableStateOf(java.time.LocalDate.now().toString())
     private val uiMessage = mutableStateOf<String?>(null)
     private val choosing = mutableStateOf(false)
+    private var setupBusy by mutableStateOf(false)
+    private var setupPreview by mutableStateOf<SetupBackup?>(null)
+    private var exportText:String?=null
+    private val setupWriter=registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val text=exportText;exportText=null
+        if(uri!=null && text!=null) setupTask("Could not export settings. Choose another location and retry.") {
+            withContext(Dispatchers.IO) { contentResolver.openOutputStream(uri,"wt")?.use{it.write(text.toByteArray(Charsets.UTF_8))} ?: error("Cannot open destination") }
+            uiMessage.value="Settings exported"
+        }
+    }
+    private val setupReader=registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if(uri!=null) setupTask("Could not read this backup. Choose a valid Pulse settings file.") {
+            setupPreview=withContext(Dispatchers.IO) { contentResolver.openInputStream(uri)?.use{SetupBackup.read(it)} ?: error("Cannot read file") }
+        }
+    }
+    private fun setupTask(failure:String,action:suspend ()->Unit) {
+        if(setupBusy)return
+        setupBusy=true
+        lifecycleScope.launch {
+            try { action() } catch(e:CancellationException){throw e} catch(_:Exception){uiMessage.value=failure} finally{setupBusy=false}
+        }
+    }
+    private fun exportSettings() {
+        exportText=vm.sync.exportSetup().encode()
+        setupWriter.launch("Pulse-settings-${java.time.LocalDate.now()}.json")
+    }
+    private fun restoreSettings() {
+        val value=setupPreview ?: return
+        setupTask("Settings could not be restored. Your backup file is unchanged.") {
+            withContext(Dispatchers.IO){vm.sync.restoreSetup(value)}
+            setupPreview=null
+            uiMessage.value="Setup restored. Refreshing shared health data…"
+            vm.refresh(fullHistory=true)
+        }
+    }
     private val healthPermissions = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { vm.refresh() }
     private val blePermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result.values.all { it }) { choosing.value = true; vm.scan() }
@@ -75,6 +113,8 @@ class MainActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState); enableEdgeToEdge(); reminderState.value=JournalNotifications.read(this)
+        exportText=savedInstanceState?.getString("setupExport")
+        setupPreview=savedInstanceState?.getString("setupPreview")?.let{runCatching{SetupBackup.decode(it)}.getOrNull()}
         vm = ViewModelProvider(this, object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST") override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T = get<DashboardViewModel>() as T
         })[DashboardViewModel::class.java]
@@ -104,6 +144,7 @@ class MainActivity : ComponentActivity() {
             val connection by vm.connection.collectAsStateWithLifecycle()
             val watches by vm.devices.collectAsStateWithLifecycle()
             PulseTheme(style=appearance) {
+                setupPreview?.let { SetupRestorePreview(it,setupBusy,::restoreSettings,{setupPreview=null}) }
                 PulseDashboard(days, sync, live, connection, uiMessage.value, vm.sync.sleepNeed, vm.sync.maximumHr, vm.sync.restingHr,
                     onConnect = ::connectHealth, onSync = { vm.refresh { success -> uiMessage.value=if(success && vm.sync.status.value.message.startsWith("Imported ")) "Health data refreshed" else vm.sync.status.value.message } },
                     onHealthSettings = { open(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) },
@@ -112,7 +153,7 @@ class MainActivity : ComponentActivity() {
                     onProfile = { n, m, r -> vm.sync.saveProfile(n, m, r); vm.refresh() }, onClear = { vm.clearImported() },
                     onLive = { stopService(Intent(this, TrackingService::class.java)); blePermissions.launch(if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT) else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)) },
                     onStop = { vm.stop(); stopService(Intent(this, TrackingService::class.java)) },
-                    goals = goals, onGoals = { vm.sync.saveGoals(it) }, preferences = if(intent.getBooleanExtra("openJournal",false)) dashboardPreferences.copy(startPage=5) else if(intent.getBooleanExtra("openToday",false)) dashboardPreferences.copy(startPage=0) else dashboardPreferences, onPreferences = { vm.sync.saveDashboard(it) }, workouts = workouts, checkIns = checkIns, onCheckIn = vm::saveCheckIn, onImportFit = { fitPicker.launch(arrayOf("*/*")) }, onRemoveWorkout = vm::removeWorkout, workoutMessage = workoutMessage, importingFit = importingFit, journal = journal, habits = habits, onJournal = vm::saveJournal, onHabit = vm::saveHabit, onDeleteJournal = vm::deleteJournal, onClearJournal = vm::clearJournal, reminder = reminderState.value, onReminder = ::setJournalReminder, miles = miles, onMiles = vm.sync::saveDistanceMiles, onDismissMessage = {uiMessage.value=null}, onStepSource = { vm.sync.saveStepSource(it); vm.refresh() }, appearance=appearance, onAppearance=vm.sync::saveAppearance, onHistorySync={vm.refresh(fullHistory=true)},foregroundRequest=foregroundRequest,foregroundDate=foregroundDate,cacheLoading=!savedHealth.loaded)
+                    goals = goals, onGoals = { vm.sync.saveGoals(it) }, preferences = if(intent.getBooleanExtra("openJournal",false)) dashboardPreferences.copy(startPage=5) else if(intent.getBooleanExtra("openToday",false)) dashboardPreferences.copy(startPage=0) else dashboardPreferences, onPreferences = { vm.sync.saveDashboard(it) }, workouts = workouts, checkIns = checkIns, onCheckIn = vm::saveCheckIn, onImportFit = { fitPicker.launch(arrayOf("*/*")) }, onRemoveWorkout = vm::removeWorkout, workoutMessage = workoutMessage, importingFit = importingFit, journal = journal, habits = habits, onJournal = vm::saveJournal, onHabit = vm::saveHabit, onDeleteJournal = vm::deleteJournal, onClearJournal = vm::clearJournal, reminder = reminderState.value, onReminder = ::setJournalReminder, miles = miles, onMiles = vm.sync::saveDistanceMiles, onDismissMessage = {uiMessage.value=null}, onStepSource = { vm.sync.saveStepSource(it); vm.refresh() }, appearance=appearance, onAppearance=vm.sync::saveAppearance, onHistorySync={vm.refresh(fullHistory=true)},foregroundRequest=foregroundRequest,foregroundDate=foregroundDate,cacheLoading=!savedHealth.loaded,setupBusy=setupBusy,onExportSetup=::exportSettings,onImportSetup={setupReader.launch(arrayOf("application/json","text/plain","application/octet-stream"))})
                 if (choosing.value) WatchDialog(watches, connection, { choosing.value = false }, { vm.scan() }) {
                     vm.select(it); choosing.value = false
                     try { ContextCompat.startForegroundService(this, Intent(this, TrackingService::class.java)) }
@@ -120,6 +161,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+    override fun onSaveInstanceState(outState:Bundle) {
+        exportText?.let{outState.putString("setupExport",it)}
+        setupPreview?.let{outState.putString("setupPreview",it.encode())}
+        super.onSaveInstanceState(outState)
     }
 }
 class PrivacyActivity : ComponentActivity() {

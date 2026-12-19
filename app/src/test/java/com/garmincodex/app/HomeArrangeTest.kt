@@ -56,6 +56,20 @@ class HomeArrangeTest {
         compose.runOnIdle { assertEquals(DashboardPreferences.HOME_CARDS,prefs.homeOrder) }
     }
 
+    @Test fun undoRestoresOnlyTheLastHiddenCardAndKeepsCurrentOrder() {
+        var prefs by mutableStateOf(DashboardPreferences(homeHidden=setOf("hrv")))
+        compose.setContent { PulseTheme { HomeArrange(prefs,null,{prefs=it},{},{}) } }
+        compose.onNodeWithContentDescription("Hide Sleep").performClick()
+        compose.onNodeWithText("Sleep hidden").assertIsDisplayed()
+        compose.runOnIdle{prefs=prefs.placeHome("heart","activity")}
+        compose.onNodeWithText("Undo").performClick()
+        compose.runOnIdle {
+            assertEquals(setOf("hrv"),prefs.homeHidden)
+            assertEquals("heart",prefs.homeOrder.first())
+        }
+        compose.onNodeWithText("Undo").assertDoesNotExist()
+    }
+
     @Test fun verticalDragReordersRatherThanScrollingTheGrid() {
         var prefs by mutableStateOf(DashboardPreferences())
         compose.setContent { PulseTheme { HomeArrange(prefs,null,{prefs=it},{},{}) } }

@@ -22,7 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 internal fun DashboardPreferences.placeHome(id:String,target:String):DashboardPreferences {
@@ -32,6 +31,13 @@ internal fun DashboardPreferences.placeHome(id:String,target:String):DashboardPr
     if(id==target || id !in order || destination<0)return current
     order.remove(id);order.add(destination,id)
     return current.copy(homeOrder=order)
+}
+
+/** Accelerate gradually near an edge; use density-scaled pixels per second. */
+internal fun arrangeScrollSpeed(y:Float,bottom:Float,edge:Float,maximum:Float):Float {
+    if(edge<=0f || bottom<=0f)return 0f
+    val amount=when {y<edge->-((edge-y)/edge).coerceIn(0f,1f);y>bottom-edge->((y-bottom+edge)/edge).coerceIn(0f,1f);else->0f}
+    return amount*kotlin.math.abs(amount)*maximum
 }
 
 /** Long-press recognition sits above child click handlers; ordinary taps still open details. */
@@ -68,7 +74,9 @@ internal fun DashboardPreferences.placeHome(id:String,target:String):DashboardPr
     var anchor by remember{mutableStateOf(Offset.Zero)}
     var dragWidth by remember{mutableIntStateOf(0)}
     var target by remember{mutableStateOf<String?>(null)}
+    var lastHidden by remember{mutableStateOf<String?>(null)}
     val edge=with(density){56.dp.toPx()}
+    val maximumScroll=with(density){720.dp.toPx()}
     val motion=rememberInfiniteTransition(label="arrange")
     val wiggle by motion.animateFloat(-.9f,.9f,infiniteRepeatable(tween(420,easing=LinearEasing),RepeatMode.Reverse),label="card-wiggle")
     fun targetAt(position:Offset):String?=grid.layoutInfo.visibleItemsInfo.firstOrNull {
@@ -76,11 +84,13 @@ internal fun DashboardPreferences.placeHome(id:String,target:String):DashboardPr
     }?.key as? String
     fun finish() { dragging=null;target=null }
     LaunchedEffect(dragging) {
+        var previous=withFrameNanos{it}
         while(dragging!=null) {
+            val frame=withFrameNanos{it}
+            val elapsed=((frame-previous)/1_000_000_000f).coerceIn(0f,.05f);previous=frame
             val bottom=grid.layoutInfo.viewportEndOffset.toFloat()
-            val speed=when {pointer.y<edge->-12f;pointer.y>bottom-edge->12f;else->0f}
-            if(speed!=0f){grid.scrollBy(speed);target=targetAt(pointer)}
-            delay(16)
+            val speed=arrangeScrollSpeed(pointer.y,bottom,edge,maximumScroll)
+            if(speed!=0f){grid.scrollBy(speed*elapsed);target=targetAt(pointer)}
         }
     }
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)) {
@@ -123,16 +133,23 @@ internal fun DashboardPreferences.placeHome(id:String,target:String):DashboardPr
                                 )
                             }) {
                                 ArrangeHomeCard(id,day,goals,sleepNeed,sync,history,Modifier.fillMaxWidth(),target==id && dragging!=id)
-                                IconButton(onClick={onSave(prefs.copy(homeHidden=prefs.homeHidden+id))},modifier=Modifier.align(Alignment.TopEnd).size(48.dp).semantics{contentDescription="Hide ${DashboardPreferences.homeName(id)}"}) {
+                                if(target==id && dragging!=null && dragging!=id) {
+                                    val forward=cards.indexOf(dragging)>-1 && cards.indexOf(dragging)<cards.indexOf(id)
+                                    Text(if(forward)"Drop after ${DashboardPreferences.homeName(id)}" else "Drop before ${DashboardPreferences.homeName(id)}",color=tileInk(p.primary),fontSize=11.sp,modifier=Modifier.align(if(forward)Alignment.BottomCenter else Alignment.TopCenter).background(p.primary,RoundedCornerShape(10.dp)).padding(horizontal=10.dp,vertical=6.dp))
+                                }
+                                IconButton(onClick={lastHidden=id;onSave(prefs.copy(homeHidden=prefs.homeHidden+id))},enabled=dragging==null,modifier=Modifier.align(Alignment.TopEnd).size(48.dp).semantics{contentDescription="Hide ${DashboardPreferences.homeName(id)}"}) {
                                     Box(Modifier.size(26.dp).background(p.background,RoundedCornerShape(13.dp)).border(1.dp,p.primary.copy(alpha=.5f),RoundedCornerShape(13.dp)),contentAlignment=Alignment.Center){Text("−",color=p.primary,fontSize=21.sp)}
                                 }
                             }
                         }
                     }
                     dragging?.let { id ->
-                        ArrangeHomeCard(id,day,goals,sleepNeed,sync,history,Modifier.offset { IntOffset((pointer.x-anchor.x).roundToInt(),(pointer.y-anchor.y).roundToInt()) }.width(with(density){dragWidth.toDp()}).graphicsLayer{scaleX=1.035f;scaleY=1.035f;shadowElevation=18.dp.toPx()},true)
+                        ArrangeHomeCard(id,day,goals,sleepNeed,sync,history,Modifier.offset { IntOffset((pointer.x-anchor.x).roundToInt(),(pointer.y-anchor.y).roundToInt()) }.width(with(density){dragWidth.toDp()}).graphicsLayer{scaleX=1.035f;scaleY=1.035f;alpha=.78f;shadowElevation=18.dp.toPx()},true)
                     }
                     if(cards.isEmpty())Text("No cards on Home. Add some below.",modifier=Modifier.align(Alignment.Center),color=p.muted)
+                }
+                lastHidden?.let { id ->
+                    Snackbar(action={TextButton(onClick={onSave(latest.copy(homeHidden=latest.homeHidden-id));lastHidden=null}){Text("Undo")}}) {Text("${DashboardPreferences.homeName(id)} hidden")}
                 }
                 OutlinedButton(onClick=onManage,modifier=Modifier.fillMaxWidth()){Text("Add or restore cards")}
             }

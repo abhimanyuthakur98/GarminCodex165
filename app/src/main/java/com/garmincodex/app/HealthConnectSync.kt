@@ -50,6 +50,19 @@ class HealthConnectSync(private val context: Context, private val dao: DailyDao)
     val sleepNeed get() = prefs.getInt("sleepNeed", 480)
     val maximumHr get() = prefs.getInt("maximumHr", 190)
     val restingHr get() = prefs.getInt("restingHr", 55)
+    internal fun exportSetup()=SetupBackup(goals.value,dashboardPreferences.value,appearance.value.name,status.value.stepSource,distanceMiles.value,sleepNeed,maximumHr,restingHr)
+    internal suspend fun restoreSetup(value:SetupBackup)=lock.withLock {
+        value.validate()
+        val layout=value.dashboard.normalized()
+        val saved=prefs.edit().putInt("stepGoal",value.goals.steps).putInt("activeGoal",value.goals.activeCalories).putInt("age",value.goals.age ?: 0).putInt("wakeMinute",value.goals.wakeMinute)
+            .putString("appearance",value.colour).putString("stepSource",value.source).putBoolean("activitySourceV2",true).putBoolean("distanceMiles",value.miles)
+            .putInt("sleepNeed",value.sleepNeed).putInt("maximumHr",value.maximumHr).putInt("restingHr",value.restingHr)
+            .putString("cardOrder",layout.order.joinToString(",")).putString("hiddenCards",layout.hidden.joinToString(",")).putInt("startPage",layout.startPage)
+            .putString("homeOrder",layout.homeOrder.joinToString(",")).putString("homeHidden",layout.homeHidden.joinToString(",")).remove("lastFullSync").commit()
+        check(saved){"Settings could not be saved"}
+        goals.value=value.goals;dashboardPreferences.value=layout;appearance.value=PulseStyle.fromId(value.colour);distanceMiles.value=value.miles
+        status.value=status.value.copy(stepSource=value.source)
+    }
     private val lock = Mutex()
     fun availability() = HealthConnectClient.getSdkStatus(context)
     private fun client() = HealthConnectClient.getOrCreate(context)
