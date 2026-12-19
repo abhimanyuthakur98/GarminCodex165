@@ -104,6 +104,15 @@ import java.time.format.DateTimeFormatter
             }
         }
     }
+    var records by rememberSaveable { mutableStateOf(false) }
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+        FilterChip(!records,{records=false},label={Text("Week")})
+        FilterChip(records,{records=true},label={Text("Records")})
+    }
+    if(records){
+        TrainingRecordsPanel(if(combine)unique else originals,sport,today,zone,miles,open)
+        return
+    }
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
         IconButton(onClick={week-=7;selected=-1},modifier=Modifier.semantics{contentDescription="Previous training week"}){Text("‹",fontSize=26.sp)}
         TextButton(onClick={calendar=true}){Icon(painterResource(R.drawable.symbol_calendar),null,Modifier.size(18.dp));Text("  "+start.format(fmt)+" – "+dates.last().format(DateTimeFormatter.ofPattern("d MMM yyyy")))}

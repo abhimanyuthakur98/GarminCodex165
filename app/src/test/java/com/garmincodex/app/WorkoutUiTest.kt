@@ -22,6 +22,20 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class WorkoutUiTest {
     @get:Rule val compose=createComposeRule()
+    @Test fun openRecordFromDashboard() {
+        System.setProperty("roborazzi.test.record","true")
+        var opened=""
+        val run=Workout("run","FIT","RUNNING","Run",0,1800000,"",distanceMeters=5000.0)
+        compose.setContent { PulseTheme { Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            TrainingDashboard(listOf(run),emptyList(),{},{},null,false,false,{},{},emptySet()){opened=it}
+        } } } }
+        compose.onNodeWithContentDescription("Sport: Running").performClick()
+        compose.onNodeWithText("Records").performScrollTo().performClick()
+        compose.onNodeWithText("Fastest · 5 km").performScrollTo().assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/screenshots/records.png")
+        compose.onNodeWithText("Fastest · 5 km").performClick()
+        compose.runOnIdle { assertEquals("run",opened) }
+    }
     @Test fun cyclingUsesSpeedAndOptionalAccessIsExplicit() {
         System.setProperty("roborazzi.test.record","true")
         var requests=0

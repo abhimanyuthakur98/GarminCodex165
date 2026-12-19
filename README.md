@@ -1,3 +1,7 @@
+## 0.34.0 — personal records and training consistency
+
+Workouts → Records uses the active sport and grouping preference. Compare two four-week blocks ending last Sunday, based on recorded session starts. Time differences require sessions in every week. Personal records span all imported dates. Distance milestones rank whole sessions at 100–102% of the target by elapsed time including pauses. Tap a record to inspect the original workout. No new permissions.
+
 ## 0.33.0 — eight-week workout progress
 
 Below recent sessions, choose time, starts or distance. Tap a bar to inspect the week or open it in the calendar dashboard. Highlights open the longest and farthest recorded workouts in the window. The selected sport and grouping preference apply throughout. The trend assigns whole sessions to their start week, while the daily chart splits elapsed time at midnight. Missing distances are flagged. Weeks without imports do not establish inactivity.
