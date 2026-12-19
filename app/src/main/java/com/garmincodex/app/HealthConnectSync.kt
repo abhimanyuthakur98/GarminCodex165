@@ -208,6 +208,10 @@ class HealthConnectSync(private val context: Context, private val dao: DailyDao)
                     hourly.joinToString(";") { it.encode() },activitySource=selectedStepSource).let { fresh -> preserveUnavailableRecords(fresh,previous,guard.unavailable) }
             }
             status.value=status.value.copy(phase="Updating workouts…",progress=.98f)
+            val distances=if(exerciseRecords.isEmpty()) emptyMap() else read(DistanceRecord::class).groupBy{it.metadata.dataOrigin.packageName}
+            val speeds=if(exerciseRecords.isEmpty()) emptyMap() else read(SpeedRecord::class).groupBy{it.metadata.dataOrigin.packageName}
+            val heartByApp=hrRecords.groupBy{it.metadata.dataOrigin.packageName}
+            val saved=if(guard.unavailable.isEmpty()) emptyMap() else dao.savedSessions(start.toEpochMilli()).associateBy{it.id}
             val workouts = exerciseRecords.map { session ->
                 val begin=session.startTime.toEpochMilli(); val finish=session.endTime.toEpochMilli()
                 val type=when(session.exerciseType) {
@@ -215,14 +219,33 @@ class HealthConnectSync(private val context: Context, private val dao: DailyDao)
                     ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL -> "TREADMILL"
                     ExerciseSessionRecord.EXERCISE_TYPE_WALKING -> "WALKING"
                     ExerciseSessionRecord.EXERCISE_TYPE_BIKING -> "CYCLING"
+                    ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY -> "INDOOR_CYCLING"
+                    ExerciseSessionRecord.EXERCISE_TYPE_HIKING -> "HIKING"
+                    ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_OPEN_WATER -> "OPEN_WATER"
                     ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL -> "SWIMMING"
                     ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING -> "STRENGTH"
                     else -> "EXERCISE_${session.exerciseType}"
                 }
                 val calories = if(HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class) in granted)
                     guard.query("workout calories",null as Double?) { client.aggregate(AggregateRequest(setOf(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL),TimeRangeFilter.between(session.startTime, session.endTime),dataOriginFilter=setOf(session.metadata.dataOrigin)))[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories } else null
-                Workout("HC:${session.metadata.id}","HEALTH_CONNECT",type,session.title ?: WorkoutAnalysis.title(type),begin,finish,
-                    hr.filter { it.time >= begin && it.time < finish }.sortedBy { it.time }.joinToString(";") { "${it.time},${it.bpm}" },calories)
+                val pkg=session.metadata.dataOrigin.packageName
+                val id="HC:${session.metadata.id}"
+                val old=saved[id]?.takeIf{it.originPackage==pkg && it.start==begin && it.end==finish}
+                val distance=if("DistanceRecord" in guard.unavailable)old?.distanceMeters else sessionDistance(
+                    distances[pkg].orEmpty().map{DistancePart(it.startTime.toEpochMilli(),it.endTime.toEpochMilli(),it.distance.inMeters)},begin,finish)
+                val series=if("SpeedRecord" in guard.unavailable)old?.paceChart.orEmpty() else speeds[pkg].orEmpty()
+                    .filter{it.endTime>session.startTime && it.startTime<session.endTime}
+                    .flatMap{it.samples}.filter{it.time>=session.startTime && it.time<session.endTime}
+                    .map{PaceSample(it.time.toEpochMilli(),it.speed.inMetersPerSecond)}.filter{it.speed in 0.0..100.0}
+                    .distinctBy{it.time}.sortedBy{it.time}.joinToString(";"){it.encode()}
+                val matching=heartByApp[pkg].orEmpty().filter{it.endTime>session.startTime && it.startTime<session.endTime}
+                    .flatMap{it.samples}.filter{it.time>=session.startTime && it.time<session.endTime && it.beatsPerMinute in 25L..240L}
+                    .map{HrPoint(it.time.toEpochMilli(),it.beatsPerMinute.toInt())}
+                val points=matching.ifEmpty{hr.filter{it.time>=begin && it.time<finish}}
+                val chart=if("HeartRateRecord" in guard.unavailable)old?.chart.orEmpty() else points.sortedBy{it.time}.distinctBy{it.time}.joinToString(";"){"${it.time},${it.bpm}"}
+                Workout(id,"HEALTH_CONNECT",type,session.title ?: WorkoutAnalysis.title(type),begin,finish,chart,
+                    if("workout calories" in guard.unavailable)old?.calories else calories,distance,paceChart=series,originPackage=pkg,
+                    hrOrigin=if("HeartRateRecord" in guard.unavailable)old?.hrOrigin else pkg.takeIf{matching.isNotEmpty()})
             }
 
             if(guard.unavailable.isNotEmpty() && result.none { it.steps!=null || it.asleep!=null || it.hrCount>0 || it.calories!=null || it.activeCalories!=null || it.restingHr!=null || it.hrv!=null } && workouts.isEmpty()) {
@@ -248,6 +271,7 @@ class HealthConnectSync(private val context: Context, private val dao: DailyDao)
         status.value=status.value.copy(busy=false,message=message,lastError=message)
     }
     companion object {
+        val WORKOUT_METRICS=setOf(HealthPermission.getReadPermission(DistanceRecord::class),HealthPermission.getReadPermission(SpeedRecord::class))
         val READ_PERMISSIONS = setOf(ExerciseSessionRecord::class, HeartRateRecord::class, SleepSessionRecord::class, StepsRecord::class, TotalCaloriesBurnedRecord::class, ActiveCaloriesBurnedRecord::class, BasalMetabolicRateRecord::class, RestingHeartRateRecord::class, HeartRateVariabilityRmssdRecord::class).map { HealthPermission.getReadPermission(it) }.toSet()
     }
 }

@@ -24,6 +24,6 @@ object RunningMetrics {
     fun speed(distance:Double?,seconds:Double?)=if(distance!=null && seconds!=null && distance>0 && seconds>0) distance/seconds else null
     fun comparable(w:Workout,all:List<Workout>):Workout? {
         val distance=w.distanceMeters?.takeIf{it>0} ?: return WorkoutAnalysis.previous(w,all)
-        return all.filter{it.start<w.start && it.source==w.source && it.type==w.type && it.distanceMeters?.let {d->d>0 && kotlin.math.abs(d-distance)/distance<=.10}==true}.maxByOrNull{it.start}
+        return all.filter{it.start<w.start && it.source==w.source && it.originPackage==w.originPackage && it.type==w.type && it.distanceMeters?.let {d->d>0 && kotlin.math.abs(d-distance)/distance<=.10}==true}.maxByOrNull{it.start}
     }
 }

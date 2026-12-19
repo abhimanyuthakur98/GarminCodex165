@@ -10,12 +10,13 @@ import java.util.Locale
     @PrimaryKey val id: String, val source: String, val type: String, val title: String,
     val start: Long, val end: Long, val chart: String, val calories: Double? = null,
     val distanceMeters: Double? = null, val timerSeconds: Double? = null, val movingSeconds: Double? = null,
-    @ColumnInfo(defaultValue = "''") val paceChart: String = "", @ColumnInfo(defaultValue = "''") val laps: String = ""
+    @ColumnInfo(defaultValue = "''") val paceChart: String = "", @ColumnInfo(defaultValue = "''") val laps: String = "",
+    val originPackage:String? = null, val hrOrigin:String? = null
 )
 @Entity data class WorkoutCheckIn(@PrimaryKey val workoutId: String, val effort: Int, val soreness: Int)
 object WorkoutAnalysis {
     fun points(workout: Workout): List<HrPoint> = workout.chart.split(';').mapNotNull { row -> val p=row.split(','); if(p.size!=2) null else p[0].toLongOrNull()?.let { t -> p[1].toIntOrNull()?.takeIf { it in 25..240 }?.let { HrPoint(t,it) } } }.filter { it.time >= workout.start && it.time < workout.end }.distinctBy { it.time }.sortedBy { it.time }
-    fun previous(workout: Workout, all: List<Workout>): Workout? = all.filter { it.start < workout.start && it.type == workout.type && it.source == workout.source }.maxByOrNull { it.start }
+    fun previous(workout: Workout, all: List<Workout>): Workout? = all.filter { it.start < workout.start && it.type == workout.type && it.source == workout.source && it.originPackage == workout.originPackage }.maxByOrNull { it.start }
     fun title(type: String) = type.lowercase(Locale.US).replace('_',' ').replaceFirstChar { it.titlecase(Locale.US) }
 }
 object FitWorkoutReader {

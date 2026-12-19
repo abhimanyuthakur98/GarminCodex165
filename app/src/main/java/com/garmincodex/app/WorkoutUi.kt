@@ -26,9 +26,9 @@ private fun decimal(value:Double)=String.format(java.util.Locale.US,"%.1f",value
     val palette = LocalPulseStyle.current
     val Orange = palette.warm
  Column(Modifier.fillMaxWidth().background(palette.surface,RoundedCornerShape(24.dp)).border(1.dp,Color.White.copy(alpha=.06f),RoundedCornerShape(24.dp)).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp),content=content) }
-@Composable internal fun WorkoutLibrary(workouts:List<Workout>, checkIns:List<WorkoutCheckIn>, resting:Int, maximum:Int, onCheckIn:(WorkoutCheckIn)->Unit,onImport:()->Unit,onPermissions:()->Unit,onRemove:(String)->Unit,message:String?,busy:Boolean,miles:Boolean=false,onMiles:(Boolean)->Unit={}) {
+@Composable internal fun WorkoutLibrary(workouts:List<Workout>, checkIns:List<WorkoutCheckIn>, resting:Int, maximum:Int, onCheckIn:(WorkoutCheckIn)->Unit,onImport:()->Unit,onPermissions:()->Unit,onRemove:(String)->Unit,message:String?,busy:Boolean,miles:Boolean=false,onMiles:(Boolean)->Unit={},onMetrics:()->Unit={},grants:Set<String> = emptySet()) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    TrainingDashboard(workouts,checkIns,onImport,onPermissions,message,busy,miles,onMiles){selectedId=it}
+    TrainingDashboard(workouts,checkIns,onImport,onPermissions,message,busy,miles,onMiles,onMetrics,grants){selectedId=it}
     selectedId?.let { id -> workouts.firstOrNull {it.id==id}?.let { w -> WorkoutDetails(w,workouts,checkIns.firstOrNull {it.workoutId==id},resting,maximum,onCheckIn,{onRemove(id);selectedId=null},miles) {selectedId=null} } }
 }
 @Composable internal fun WorkoutDetails(w:Workout,all:List<Workout>,checkIn:WorkoutCheckIn?,resting:Int,maximum:Int,onSave:(WorkoutCheckIn)->Unit,onRemove:()->Unit,miles:Boolean=false,onClose:()->Unit) {
@@ -53,10 +53,18 @@ private fun decimal(value:Double)=String.format(java.util.Locale.US,"%.1f",value
             Text("${points.size} HR samples · ${load.coveredMinutes} min HR coverage",fontSize=12.sp,color=Color.Gray)
             Text("Elapsed duration includes pauses. Health Connect energy may be apportioned from longer source intervals. Missing HR is not filled in.",fontSize=11.sp,color=Color.Gray)
         }
-        RunningDetails(w,miles)
+        Text(if(w.source=="FIT")"Original FIT file" else w.originPackage?.let{StepWindows.label(it)+" · Health Connect"} ?: "Health Connect · source unavailable",color=Lime,fontSize=12.sp)
+        if(sportOf(w)=="Strength") {
+            val recent=all.filter{sportOf(it)=="Strength" && it.start<=w.start && it.source==w.source && it.originPackage==w.originPackage}.sortedByDescending{it.start}.take(5)
+            WorkoutCard {
+                Text("Recent strength sessions",fontWeight=FontWeight.Bold)
+                MetricBars(recent.map{Triple(workoutTime(it.start),minutes(it),trainingTime(it.end-it.start))},Orange)
+                Text(checkIn?.let{"Effort ${it.effort}/10 · Soreness ${it.soreness}/10"} ?: "Rate your effort below to track how this session felt.",color=Lime)
+            }
+        } else RunningDetails(w,miles)
         WorkoutCard {
             Text("HEART RATE",fontWeight=FontWeight.Bold)
-            InteractiveHeart(ConnectedDay(date=Instant.ofEpochMilli(w.start).atZone(ZoneId.systemDefault()).toLocalDate().toString(),chart=chart),if(w.source=="FIT")"FIT · recorded session" else "Health Connect · session window")
+            InteractiveHeart(ConnectedDay(date=Instant.ofEpochMilli(w.start).atZone(ZoneId.systemDefault()).toLocalDate().toString(),chart=chart),if(w.source=="FIT")"FIT · recorded session" else w.hrOrigin?.let{StepWindows.label(it)+" · workout HR"} ?: "Health Connect · time-matched HR, source unconfirmed")
             Text(if(points.isEmpty()) "No HR samples supplied for this session." else "Original samples: ${points.minOf {it.bpm}}–${points.maxOf {it.bpm}} bpm. Chart uses grouped averages for long sessions.",fontSize=11.sp,color=Color.Gray)
         }
         if(load.coveredMinutes>0) WorkoutCard {
@@ -76,8 +84,8 @@ private fun decimal(value:Double)=String.format(java.util.Locale.US,"%.1f",value
             else {
                 Text(workoutTime(previous.start),color=Lime)
                 MetricBars(listOf(Triple("This session",minutes(w),"${decimal(minutes(w))} min"),Triple("Previous",minutes(previous),"${decimal(minutes(previous))} min")),Orange)
-                if((w.distanceMeters ?: 0.0)>0) { Text("Distance match within 10%: ${RunningMetrics.distance(w.distanceMeters,miles)} vs ${RunningMetrics.distance(previous.distanceMeters,miles)}");Text("Timer pace: ${RunningMetrics.pace(RunningMetrics.speed(w.distanceMeters,w.timerSeconds),miles)} vs ${RunningMetrics.pace(RunningMetrics.speed(previous.distanceMeters,previous.timerSeconds),miles)}") }
-                Text("Moving time: ${w.movingSeconds?.let{decimal(it/60)} ?: "—"} vs ${previous.movingSeconds?.let{decimal(it/60)} ?: "—"} min")
+                if((w.distanceMeters ?: 0.0)>0) { Text("Distance match within 10%: ${RunningMetrics.distance(w.distanceMeters,miles)} vs ${RunningMetrics.distance(previous.distanceMeters,miles)}");Text(comparisonRate(w,previous,miles)) }
+                if(w.movingSeconds!=null || previous.movingSeconds!=null) Text("Moving time: ${w.movingSeconds?.let{decimal(it/60)} ?: "—"} vs ${previous.movingSeconds?.let{decimal(it/60)} ?: "—"} min")
                 val prevHr=WorkoutAnalysis.points(previous)
                 if(points.isNotEmpty() && prevHr.isNotEmpty()) Text("Mean recorded HR: ${points.map {it.bpm}.average().roundToInt()} vs ${prevHr.map {it.bpm}.average().roundToInt()} bpm")
                 Text("Descriptive comparison only. Route, distance, conditions and sampling may differ; a lower HR alone does not prove improved fitness.",fontSize=11.sp,color=Color.Gray)

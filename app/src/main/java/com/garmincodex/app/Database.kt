@@ -31,6 +31,7 @@ interface DailyDao {
     @Query("DELETE FROM JournalEntry") suspend fun clearJournal()
     @Query("DELETE FROM HabitTag") suspend fun clearHabits()
     @Transaction suspend fun clearPersonalJournal() { clearJournal(); clearHabits() }
+    @Query("SELECT * FROM Workout WHERE source = 'HEALTH_CONNECT' AND start >= :since") suspend fun savedSessions(since:Long):List<Workout>
     @Query("SELECT * FROM Workout ORDER BY start DESC") fun workouts(): Flow<List<Workout>>
     @Query("SELECT * FROM WorkoutCheckIn") fun checkIns(): Flow<List<WorkoutCheckIn>>
     @Upsert suspend fun putWorkouts(workouts: List<Workout>)
@@ -53,8 +54,8 @@ interface DailyDao {
     @Upsert suspend fun putConnected(days: List<ConnectedDay>)
     @Transaction suspend fun replaceConnected(since: String, days: List<ConnectedDay>) { deleteConnectedSince(since); putConnected(days) }
 }
-@Database(entities = [DailyRecord::class, ConnectedDay::class, Workout::class, WorkoutCheckIn::class, JournalEntry::class, HabitTag::class], version = 7, exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7)])
+@Database(entities = [DailyRecord::class, ConnectedDay::class, Workout::class, WorkoutCheckIn::class, JournalEntry::class, HabitTag::class], version = 8, exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8)])
 abstract class PulseDatabase : RoomDatabase() { abstract fun days(): DailyDao }
 
 interface GarminSyncGateway { suspend fun fetchDays(): List<DailyRecord> }

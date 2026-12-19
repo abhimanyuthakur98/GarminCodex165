@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "com.garmincodex.app"
     compileSdk = 36
-    defaultConfig { applicationId = "com.garmincodex.app"; minSdk = 26; targetSdk = 36; versionCode = 33; versionName = "0.31.0"; manifestPlaceholders["appLabel"] = "Pulse 165" }
+    defaultConfig { applicationId = "com.garmincodex.app"; minSdk = 26; targetSdk = 36; versionCode = 34; versionName = "0.32.0"; manifestPlaceholders["appLabel"] = "Pulse 165" }
     // CI produces unsigned artifacts; durable private signing happens locally.
     buildTypes { getByName("debug") { applicationIdSuffix = ".personal"; signingConfig = null; manifestPlaceholders["appLabel"] = "Pulse Personal" } }
     buildFeatures { compose = true }

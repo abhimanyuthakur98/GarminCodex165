@@ -67,6 +67,10 @@ class MainActivity : ComponentActivity() {
             vm.refresh(fullHistory=true)
         }
     }
+    private val workoutPermissions=registerForActivityResult(PermissionController.createRequestPermissionResultContract()){granted->
+        uiMessage.value=if(granted.isEmpty())"Workouts remain available without extra measurements." else "Refreshing workout measurements…"
+        vm.refreshWorkoutMetrics()
+    }
     private val healthPermissions = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { vm.refresh() }
     private val blePermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result.values.all { it }) { choosing.value = true; vm.scan() }
@@ -146,6 +150,7 @@ class MainActivity : ComponentActivity() {
             PulseTheme(style=appearance) {
                 setupPreview?.let { SetupRestorePreview(it,setupBusy,::restoreSettings,{setupPreview=null}) }
                 PulseDashboard(days, sync, live, connection, uiMessage.value, vm.sync.sleepNeed, vm.sync.maximumHr, vm.sync.restingHr,
+                    onWorkoutMetrics={if(vm.sync.availability()==HealthConnectClient.SDK_AVAILABLE)workoutPermissions.launch(HealthConnectSync.WORKOUT_METRICS) else connectHealth()},
                     onConnect = ::connectHealth, onSync = { vm.refresh { success -> uiMessage.value=if(success && vm.sync.status.value.message.startsWith("Imported ")) "Health data refreshed" else vm.sync.status.value.message } },
                     onHealthSettings = { open(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) },
                     onSourceApp = ::chooseDeviceApp,

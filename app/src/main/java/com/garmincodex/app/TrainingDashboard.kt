@@ -55,7 +55,7 @@ import java.time.format.DateTimeFormatter
     }
 }
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun TrainingDashboard(raw:List<Workout>,ratings:List<WorkoutCheckIn>,onImport:()->Unit,onPermissions:()->Unit,message:String?,busy:Boolean,miles:Boolean,onMiles:(Boolean)->Unit,open:(String)->Unit){
+@Composable internal fun TrainingDashboard(raw:List<Workout>,ratings:List<WorkoutCheckIn>,onImport:()->Unit,onPermissions:()->Unit,message:String?,busy:Boolean,miles:Boolean,onMiles:(Boolean)->Unit,onMetrics:()->Unit,grants:Set<String>,open:(String)->Unit){
     val p=LocalPulseStyle.current
     val today=LocalDate.now()
     val zone=ZoneId.systemDefault()
@@ -88,6 +88,7 @@ import java.time.format.DateTimeFormatter
         TextButton(onClick={options=!options}){Text(if(options)"Done" else "Options")}
     }
     if(options || raw.isEmpty()){
+        WorkoutAccess(grants,onMetrics)
         Row{Button(onClick=onImport,enabled=!busy){Text(if(busy)"Importing…" else "Import FIT")};TextButton(onClick=onPermissions){Text("Allow exercise")}}
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(!miles,{onMiles(false)},label={Text("Kilometres")});FilterChip(miles,{onMiles(true)},label={Text("Miles")})}
     }
@@ -128,7 +129,7 @@ import java.time.format.DateTimeFormatter
             TextButton(onClick={sessions=!sessions}){Text(if(sessions)"Sessions ⇄" else "Elapsed time ⇄")}
         }
         Text(if(sessions)"${counts.sum()} sessions" else trainingTime(times.sum()),fontSize=34.sp,fontWeight=FontWeight.Bold,color=p.primary)
-        Text("${counts.sum()} starts · ${times.count{it>0}} training days · recorded only",fontSize=12.sp,color=p.muted)
+        Text("Sessions · ${counts.sum()}    Training days · ${times.count{it>0}}",fontSize=12.sp,color=p.muted)
         if(!sessions && previous>0 && times.take(complete).sum()>0)
             Text("First $complete completed days · ${trainingTime(times.take(complete).sum())} vs ${trainingTime(previous)} recorded last week",fontSize=12.sp,color=p.muted)
         Row(Modifier.fillMaxWidth()){

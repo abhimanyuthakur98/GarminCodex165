@@ -22,6 +22,21 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class WorkoutUiTest {
     @get:Rule val compose=createComposeRule()
+    @Test fun cyclingUsesSpeedAndOptionalAccessIsExplicit() {
+        System.setProperty("roborazzi.test.record","true")
+        var requests=0
+        val ride=Workout("bike","HEALTH_CONNECT","CYCLING","Bike",0,3600000,"",null,20000.0,paceChart="0,5.0;10000,7.0",originPackage=ActivitySource.GARMIN)
+        compose.setContent{PulseTheme{Surface{Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
+            WorkoutAccess(emptySet()){requests++}
+            RunningDetails(ride,false)
+        }}}}
+        compose.runOnIdle{assertEquals(0,requests)}
+        compose.onNodeWithText("Allow workout measurements").performClick()
+        compose.runOnIdle{assertEquals(1,requests)}
+        compose.onNodeWithText("Elapsed speed · 20.0 km/h").assertExists()
+        compose.onNodeWithContentDescription("Select speed sample").performScrollTo().assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/screenshots/ride-speed.png")
+    }
     @Test fun sessionDetailsAndCheckInWork() {
         System.setProperty("roborazzi.test.record","true")
         val start=System.currentTimeMillis()-3600000

@@ -92,6 +92,10 @@ class DashboardViewModel(private val repo: HealthRepository, val sync: HealthCon
         dayRefreshJob=viewModelScope.launch { syncJob?.join();refresh() }
     }
     fun refresh(fullHistory:Boolean=false,onFinished: ((Boolean) -> Unit)? = null) { if (syncJob?.isActive == true) return; refreshDate=LocalDate.now().toString();syncJob = viewModelScope.launch { val success=sync.sync(fullHistory);onFinished?.invoke(success) } }
+    fun refreshWorkoutMetrics() {
+        val pending=syncJob
+        viewModelScope.launch { pending?.join(); refresh(fullHistory=true) }
+    }
     fun clearImported() { viewModelScope.launch { sync.clear() } }
     val state = repo.state.asStateFlow()
     val history = repo.history.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

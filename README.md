@@ -1,3 +1,7 @@
+## 0.32.0 — sport-specific workout reports
+
+Workouts → Options offers optional distance and speed permission. A refresh reads same-app records within each session. Overlapping or straddling distance intervals are excluded from totals. Reports distinguish elapsed and timer rates, cycling speed, swimming pace and strength session history. Room 8 preserves earlier data and adds optional source fields.
+
 ## 0.31.0 — weekly workout dashboard
 
 Select a sport, navigate calendar weeks and tap a day to inspect recorded sessions. Switch between elapsed time and session starts. History searches original imports across all dates. Closely matching FIT and Health Connect sessions are grouped by default in this dashboard only. Tap Separate to inspect both. Original records and check-ins remain available. No additional permissions required.
