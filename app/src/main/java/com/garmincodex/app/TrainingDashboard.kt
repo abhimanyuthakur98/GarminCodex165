@@ -161,6 +161,10 @@ import java.time.format.DateTimeFormatter
     val visible=if(selected<0)rows.take(3) else rows.filter{it.elapsedOn(dates[selected],zone)>0}
     if(visible.isEmpty())Text(if(raw.isEmpty())"No sessions imported yet. Check exercise sharing or import a FIT file." else "No matching sessions. Try another sport or date.",color=p.muted)
     visible.forEach{SessionRow(it,miles,index[it.id],open)}
+    TrainingProgress(if(combine)unique else originals,start,zone,sport,miles,open) {
+        week=it.toEpochDay()
+        selected=-1
+    }
     if(history)Dialog(onDismissRequest={history=false},properties=DialogProperties(usePlatformDefaultWidth=false)){
         Surface(Modifier.fillMaxSize(),color=p.background){
             Column(Modifier.safeDrawingPadding().padding(16.dp)){

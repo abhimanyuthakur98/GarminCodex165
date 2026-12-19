@@ -1,3 +1,7 @@
+## 0.33.0 — eight-week workout progress
+
+Below recent sessions, choose time, starts or distance. Tap a bar to inspect the week or open it in the calendar dashboard. Highlights open the longest and farthest recorded workouts in the window. The selected sport and grouping preference apply throughout. The trend assigns whole sessions to their start week, while the daily chart splits elapsed time at midnight. Missing distances are flagged. Weeks without imports do not establish inactivity.
+
 ## 0.32.0 — sport-specific workout reports
 
 Workouts → Options offers optional distance and speed permission. A refresh reads same-app records within each session. Overlapping or straddling distance intervals are excluded from totals. Reports distinguish elapsed and timer rates, cycling speed, swimming pace and strength session history. Room 8 preserves earlier data and adds optional source fields.
