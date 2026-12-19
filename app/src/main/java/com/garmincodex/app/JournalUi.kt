@@ -27,9 +27,9 @@ private val JournalMuted=Color(0xFFA4B2AB)
     var clear by remember {mutableStateOf(false)}
     var lastRequest by rememberSaveable{mutableIntStateOf(openRequest)}
     LaunchedEffect(openRequest){if(lastRequest!=openRequest){date=initialDate;tab=0;month=YearMonth.from(LocalDate.parse(initialDate)).toString();lastRequest=openRequest}}
-    Text("Your journal",fontSize=34.sp,fontWeight=FontWeight.Bold)
-    Text("A moment to notice what matters.",color=JournalMuted,fontSize=14.sp)
-    FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {listOf("Check-in","Patterns","Calendar","Rhythm").forEachIndexed {i,title->FilterChip(tab==i,{tab=i},label={Text(title)})}}
+    PageHeading("Your journal","DAILY REFLECTION")
+    val sections=listOf("Check-in","Patterns","Calendar","Rhythm")
+    PulseTabs(sections,sections[tab],{tab=sections.indexOf(it)})
     when(tab) {
         3 -> JournalRhythm(entries){ date=it.toString();tab=0 }
         0 -> {

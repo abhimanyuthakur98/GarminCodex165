@@ -25,38 +25,28 @@ import kotlin.math.roundToInt
 private val Soft=Color(0xFFA9B5CA)
 private val Mint=Color(0xFF83B4FF)
 private val Lavender=Color(0xFFC0AFF5)
-@Composable internal fun PulseHeader(busy:Boolean,onSync:()->Unit,lastSync:Long=0,phase:String="",onSettings:()->Unit={},onBack:(()->Unit)?=null) {
+@Composable internal fun PulseHeader(busy:Boolean,onSync:()->Unit,lastSync:Long=0,showSettings:Boolean=true,date:String?=null,toggleDate:()->Unit={},onSettings:()->Unit={},onBack:(()->Unit)?=null) {
     val palette=LocalPulseStyle.current
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
         if(onBack!=null) IconButton(onClick=onBack,modifier=Modifier.semantics{contentDescription="Back to previous screen"}) { Icon(painterResource(R.drawable.symbol_arrow_back),null,tint=palette.primary) }
         Column(Modifier.weight(1f)) {
-            Text("PULSE",color=palette.primary,fontSize=17.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp,modifier=Modifier.semantics{contentDescription="Pulse 165"})
+            if(date!=null) Text(LocalDate.parse(date).format(DateTimeFormatter.ofPattern("d MMM yyyy"))+"  ▾",fontSize=21.sp,fontWeight=FontWeight.Bold,modifier=Modifier.clickable(onClickLabel="Show date navigation",onClick=toggleDate).semantics{contentDescription="Pulse 165"})
+            else Text("PULSE",color=palette.primary,fontSize=17.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp,modifier=Modifier.semantics{contentDescription="Pulse 165"})
             val imported=if(lastSync>0) Instant.ofEpochMilli(lastSync).atZone(ZoneId.systemDefault()) else null
             Text(if(busy) (if(lastSync>0) "Refreshing · saved stats available" else "Importing health data…") else imported?.let{"Updated "+it.format(DateTimeFormatter.ofPattern(if(it.toLocalDate()==LocalDate.now()) "HH:mm" else "d MMM · HH:mm"))} ?: "Your health, together",fontSize=10.sp,color=palette.muted)
         }
         IconButton(onClick=onSync,enabled=!busy,modifier=Modifier.semantics{contentDescription=if(busy) "Syncing health data" else "Sync health data"}) {
             Icon(painterResource(R.drawable.symbol_refresh),null,tint=if(busy)palette.muted.copy(alpha=.4f) else palette.muted,modifier=Modifier.size(22.dp))
         }
-        if(onBack==null) IconButton(onClick=onSettings,modifier=Modifier.background(palette.surface,androidx.compose.foundation.shape.CircleShape).semantics{contentDescription="Open Settings"}) { DockIcon(3,palette.primary) }
+        if(showSettings) IconButton(onClick=onSettings,modifier=Modifier.background(palette.surface,androidx.compose.foundation.shape.CircleShape).semantics{contentDescription="Open Settings"}) { DockIcon(3,palette.primary) }
     }
 }
-@Composable internal fun TodayDate(date:String,onDate:(String)->Unit,onJournal:()->Unit) {
-    val palette = LocalPulseStyle.current
-    val Soft = palette.muted
-
+@Composable internal fun DateControls(date:String,onDate:(String)->Unit,close:()->Unit) {
     val d=LocalDate.parse(date)
-    var calendar by remember{mutableStateOf(false)}
-    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).clickable(role=Role.Button,onClickLabel="Show date navigation"){calendar=!calendar}.padding(vertical=6.dp)) {
-            Text(if(d==LocalDate.now()) "Today" else d.format(DateTimeFormatter.ofPattern("EEEE")),fontSize=34.sp,fontWeight=FontWeight.Bold,letterSpacing=(-1).sp)
-            Text(d.format(DateTimeFormatter.ofPattern("d MMM yyyy"))+"  ▾",fontSize=11.sp,color=Soft)
-        }
-        JournalAction(false,onJournal)
-    }
-    if(calendar) QuickWeek(date,onDate)
-    if(calendar) Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+    QuickWeek(date,onDate)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
         TextButton(onClick={onDate(d.minusDays(1).toString())},modifier=Modifier.semantics{contentDescription="Previous day"}){Text("‹ Previous")}
-        TextButton(onClick={onDate(LocalDate.now().toString());calendar=false}){Text("Today")}
+        TextButton(onClick={onDate(LocalDate.now().toString());close()}){Text("Today")}
         TextButton(onClick={onDate(d.plusDays(1).toString())},enabled=d<LocalDate.now(),modifier=Modifier.semantics{contentDescription="Next day"}){Text("Next ›")}
     }
 }
@@ -65,7 +55,7 @@ private val Lavender=Color(0xFFC0AFF5)
 
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(palette.surface).clickable(role=Role.Button,onClick=onClick).padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp),content=content)
 }
-@Composable internal fun TodaySnapshot(day:ConnectedDay?,sync:SyncState,goals:PersonalGoals,sleepNeed:Int,onDetail:(String)->Unit,onConnection:()->Unit,history:List<ConnectedDay> = emptyList(),preferences:DashboardPreferences=DashboardPreferences(),cacheLoading:Boolean=false) {
+@Composable internal fun TodaySnapshot(day:ConnectedDay?,sync:SyncState,goals:PersonalGoals,sleepNeed:Int,onDetail:(String)->Unit,onConnection:()->Unit,history:List<ConnectedDay> = emptyList(),preferences:DashboardPreferences=DashboardPreferences(),cacheLoading:Boolean=false,onDate:(String)->Unit={}) {
     val palette = LocalPulseStyle.current
     val Lime = palette.primary
     val Orange = palette.warm
@@ -89,5 +79,5 @@ private val Lavender=Color(0xFFC0AFF5)
         }
         return
     }
-    FavouriteCards(day,sync,goals,sleepNeed,onDetail,onConnection,history,preferences)
+    FavouriteCards(day,sync,goals,sleepNeed,onDetail,onConnection,history,preferences,onDate)
 }

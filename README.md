@@ -1,3 +1,7 @@
+## 0.36.0 — daily flow
+
+Today opens on the selected date with one activity summary. Inspect a bar and choose Open day to see that date throughout Today. Tap the date for calendar controls. Journal opens the selected day from Today. Trends opens Fitness Age and preserves your chart on return. Workouts and Journal use the same section controls. Healthy imports show their timestamp in the header. The source link opens connection details.
+
 ## 0.35.0 — visual redesign
 
 Dark gradient cards, segmented step progress, an active calorie arc, a floating navigation bar and highlighted trend charts. Journal → Rhythm includes monthly streaks. Tap a day to open its check-in. The 12-week heatmap remains below the calendar. Existing preferences, permissions and measurement calculations are unchanged.

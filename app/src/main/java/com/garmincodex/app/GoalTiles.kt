@@ -47,23 +47,23 @@ internal fun calorieTileValue(day:ConnectedDay?):CalorieTileValue {
     val ink=colour
     val complete=value!=null && goal!=null && goal>0 && value>=goal
     var replay by remember(date){mutableIntStateOf(0)}
-    val numberHeight=with(androidx.compose.ui.platform.LocalDensity.current){44.sp.toDp()}
-    Box(modifier.testTag("card-$label").lightCard(LocalPulseStyle.current,ink,26,.32f)) {
-        Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.fillMaxWidth().testTag(tag).clickable(role=Role.Button,onClick=onClick),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+    val numberHeight=with(androidx.compose.ui.platform.LocalDensity.current){41.sp.toDp()}
+    Box(modifier.testTag("card-$label").lightCard(LocalPulseStyle.current,ink,24,.22f)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=9.dp),verticalArrangement=Arrangement.spacedBy(1.dp)) {
+            Column(Modifier.fillMaxWidth().testTag(tag).clickable(role=Role.Button,onClick=onClick),verticalArrangement=Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                     Text(label,color=Color.White,fontSize=13.sp,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f))
                     Box(Modifier.size(28.dp).background(ink.copy(alpha=.22f),RoundedCornerShape(10.dp)),contentAlignment=Alignment.Center){Icon(painterResource(icon),null,tint=ink,modifier=Modifier.size(18.dp))}
                 }
                 Box(Modifier.fillMaxWidth().height(numberHeight),contentAlignment=Alignment.CenterStart) {
-                    androidx.compose.foundation.text.BasicText(value?.let{String.format(Locale.getDefault(),"%,d",it.roundToInt())} ?: "—",maxLines=1,autoSize=androidx.compose.foundation.text.TextAutoSize.StepBased(24.sp,39.sp),style=androidx.compose.ui.text.TextStyle(color=Color.White,fontWeight=FontWeight.SemiBold,letterSpacing=(-1.5).sp))
+                    androidx.compose.foundation.text.BasicText(value?.let{String.format(Locale.getDefault(),"%,d",it.roundToInt())} ?: "—",maxLines=1,autoSize=androidx.compose.foundation.text.TextAutoSize.StepBased(24.sp,39.sp),style=androidx.compose.ui.text.TextStyle(color=Color.White,fontWeight=FontWeight.Bold,letterSpacing=(-1.5).sp))
                 }
-                Text(unit+if(goal!=null) " · goal "+String.format(Locale.getDefault(),"%,d",goal) else " · active + resting",color=ink,fontSize=10.sp,minLines=2,maxLines=2)
+                Text(unit+if(goal!=null) " · goal "+String.format(Locale.getDefault(),"%,d",goal) else " · active + resting",color=ink,fontSize=10.sp,minLines=1,maxLines=2)
                 GoalGauge(if(goal!=null && value!=null)(value/goal.coerceAtLeast(1)).toFloat()*reveal else null,ink,label=="Steps")
             }
             Box(Modifier.fillMaxWidth().heightIn(min=48.dp),contentAlignment=Alignment.CenterStart) {
                 if(complete) TextButton(onClick={replay++},contentPadding=PaddingValues(0.dp),modifier=Modifier.testTag("replay-$label-$replay").semantics{contentDescription="Celebrate $label goal"}){Text("Goal reached ✦",color=ink,fontSize=11.sp)}
-                else Text(if(value==null || goal==null)unavailable else "${(goal-value).coerceAtLeast(0.0).roundToInt()} to go",modifier=Modifier.fillMaxWidth().clickable(role=Role.Button,onClick=onClick),color=ink,fontSize=11.sp,minLines=2)
+                else Text(if(value==null || goal==null)unavailable else "${(goal-value).coerceAtLeast(0.0).roundToInt()} to go",modifier=Modifier.fillMaxWidth().clickable(role=Role.Button,onClick=onClick),color=ink,fontSize=11.sp,minLines=1)
             }
         }
         GoalCelebration(complete,replay,Modifier.matchParentSize())

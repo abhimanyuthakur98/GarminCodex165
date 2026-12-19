@@ -16,7 +16,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
@@ -33,12 +33,12 @@ import androidx.compose.ui.text.font.FontWeight
     val palette = LocalPulseStyle.current
     val Lime = palette.primary
 
-    Surface(Modifier.navigationBarsPadding().padding(horizontal=10.dp,vertical=5.dp).lightCard(palette,Lime,32,.09f),color=Color.Transparent,shadowElevation=0.dp) {
-        Row(Modifier.fillMaxWidth().padding(horizontal=8.dp,vertical=6.dp),horizontalArrangement=Arrangement.SpaceEvenly) {
-            listOf(0 to "Today",1 to "Trends",2 to "Fitness Age",4 to "Workouts").forEach { (index,label) ->
+    Surface(Modifier.navigationBarsPadding(),color=palette.background,shadowElevation=0.dp) {
+        Row(Modifier.fillMaxWidth().padding(horizontal=8.dp,vertical=2.dp),horizontalArrangement=Arrangement.SpaceEvenly) {
+            listOf(0 to "Today",4 to "Workouts",1 to "Trends",5 to "Journal").forEach { (index,label) ->
                 val selectedBackground by animateColorAsState(if(page==index) Lime else Color.Transparent,label="dock-selection")
                 val tint by animateColorAsState(if(page==index) Lime else palette.muted,label="dock-tint")
-                Column(Modifier.weight(1f).selectable(page==index,role=Role.Tab,onClick={onPage(index)}).padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                Column(Modifier.weight(1f).then(if(index==5) Modifier.semantics{contentDescription="Journal"} else Modifier).selectable(page==index,role=Role.Tab,onClick={onPage(index)}).padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)) {
                     Box(Modifier.width(50.dp).height(32.dp).background(selectedBackground,RoundedCornerShape(18.dp)),contentAlignment=Alignment.Center){DockIcon(index,if(page==index)tileInk(Lime) else tint)}
                     BasicText(label,modifier=Modifier.fillMaxWidth(),maxLines=1,autoSize=TextAutoSize.StepBased(10.sp,12.sp),style=TextStyle(color=tint,textAlign=androidx.compose.ui.text.style.TextAlign.Center,fontWeight=if(page==index) FontWeight.Bold else FontWeight.Medium))
 
@@ -48,7 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
     }
 }
 @Composable internal fun DockIcon(index:Int,color:Color) {
-    val icon=when(index){0->R.drawable.symbol_home;1->R.drawable.symbol_monitoring;2->R.drawable.symbol_favorite;3->R.drawable.symbol_settings;else->R.drawable.symbol_fitness_center}
+    val icon=when(index){0->R.drawable.symbol_home;1->R.drawable.symbol_monitoring;2->R.drawable.symbol_favorite;5->R.drawable.symbol_book;3->R.drawable.symbol_settings;else->R.drawable.symbol_fitness_center}
     Icon(androidx.compose.ui.res.painterResource(icon),contentDescription=null,tint=color,modifier=Modifier.size(24.dp))
 }
 @Composable internal fun JournalCard(title:String,accent:Color=LocalPulseStyle.current.primary,content:@Composable ColumnScope.()->Unit) {

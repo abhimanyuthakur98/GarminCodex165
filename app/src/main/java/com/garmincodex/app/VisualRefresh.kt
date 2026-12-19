@@ -27,12 +27,11 @@ import androidx.compose.ui.unit.sp
 
 @Composable internal fun PulseTabs(options:List<String>,selected:String,onSelect:(String)->Unit,scrollable:Boolean=true) {
     val p=LocalPulseStyle.current
-    Row(Modifier.fillMaxWidth().then(if(scrollable)Modifier.horizontalScroll(rememberScrollState()) else Modifier),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.fillMaxWidth().background(p.surface,RoundedCornerShape(26.dp)).padding(3.dp).then(if(scrollable)Modifier.horizontalScroll(rememberScrollState()) else Modifier),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
         options.forEach { option ->
             val active=option==selected
-            Column(Modifier.clip(RoundedCornerShape(24.dp)).background(if(active)p.primary.copy(alpha=.15f) else Color.Transparent).then(if(scrollable)Modifier else Modifier.weight(1f)).heightIn(min=48.dp).selectable(active,role=Role.Tab,onClick={onSelect(option)}).padding(horizontal=if(scrollable)12.dp else 6.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                Box(Modifier.heightIn(min=42.dp),contentAlignment=Alignment.Center){Text(option,fontSize=12.sp,fontWeight=if(active)FontWeight.SemiBold else FontWeight.Normal,color=if(active)p.primary else p.muted)}
-                Box(Modifier.width(20.dp).height(3.dp).background(if(active)p.primary else Color.Transparent,RoundedCornerShape(4.dp)))
+            Column(Modifier.clip(RoundedCornerShape(24.dp)).background(if(active)p.primary else Color.Transparent).then(if(scrollable)Modifier else Modifier.weight(1f)).heightIn(min=48.dp).selectable(active,role=Role.Tab,onClick={onSelect(option)}).padding(horizontal=if(scrollable)12.dp else 6.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                Box(Modifier.heightIn(min=48.dp),contentAlignment=Alignment.Center){Text(option,fontSize=12.sp,fontWeight=if(active)FontWeight.SemiBold else FontWeight.Normal,color=if(active)tileInk(p.primary) else p.muted)}
             }
         }
     }

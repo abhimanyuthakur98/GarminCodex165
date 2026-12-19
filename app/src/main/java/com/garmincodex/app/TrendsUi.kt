@@ -24,7 +24,7 @@ internal enum class TrendMetric(val title:String,val unit:String) {
     fun value(d:ConnectedDay):Double?=when(this){SLEEP->d.asleep?.toDouble();RECOVERY->d.recovery?.toDouble();STRAIN->if(d.coveredMinutes>0)Scores.strain(d.load) else null;STEPS->d.steps?.toDouble();CALORIES->d.activeCalories;HR->d.overnightHr;DAILY_HR->d.hrAverage?.toDouble();RESTING_HR->d.restingHr;HRV->d.hrv;ENERGY->d.calories}
     fun format(value:Double?):String=if(value==null) "No record" else when(this){SLEEP->"${value.toInt()/60}h ${value.toInt()%60}m";STRAIN->String.format(java.util.Locale.US,"%.1f /21",value);else->"${value.roundToInt()} $unit"}
 }
-@Composable internal fun TrendsExplorer(days:List<ConnectedDay>,onDay:(String)->Unit) {
+@Composable internal fun TrendsExplorer(days:List<ConnectedDay>,onAge:(()->Unit)?=null,onDay:(String)->Unit) {
     val palette = LocalPulseStyle.current
     val Lime = palette.primary
 
@@ -34,8 +34,10 @@ internal enum class TrendMetric(val title:String,val unit:String) {
     var period by rememberSaveable{mutableIntStateOf(7)}
     var menu by remember{mutableStateOf(false)}
     var periodMenu by remember{mutableStateOf(false)}
-    PageHeading("Trends","YOUR HISTORY","Patterns across your recorded days")
-    TrendOverview(days)
+    Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+        PageHeading("Trends","YOUR HISTORY",modifier=Modifier.weight(1f))
+        if(onAge!=null) FilledTonalButton(onClick=onAge){Text("Fitness Age")}
+    }
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
         Box {OutlinedButton(onClick={menu=true}){Text(metric.title+" ▾")};DropdownMenu(menu,{menu=false}){TrendMetric.entries.forEach{m->DropdownMenuItem(text={Text(m.title)},onClick={metricName=m.name;menu=false})}}}
         if(mode!="Weekly") Box {OutlinedButton(onClick={periodMenu=true}){Text("$period days ▾")};DropdownMenu(periodMenu,{periodMenu=false}){listOf(7,14,30).forEach{n->DropdownMenuItem(text={Text("$n days")},onClick={period=n;periodMenu=false})}}}
@@ -57,6 +59,7 @@ internal enum class TrendMetric(val title:String,val unit:String) {
             }
         }
     }
+    TrendOverview(days)
 }
 @Composable internal fun TrendPlot(days:List<ConnectedDay>,metric:TrendMetric,period:Int,baseline:Boolean,onDay:(String)->Unit,endDate:LocalDate=LocalDate.now()) {
     val palette = LocalPulseStyle.current

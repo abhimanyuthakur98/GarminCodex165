@@ -27,7 +27,7 @@ class VisualRefreshTest {
         compose.onNodeWithContentDescription("Edit home").assertDoesNotExist()
         compose.onNodeWithContentDescription("Journal").assertIsDisplayed()
         compose.onNodeWithText("Edit home").assertDoesNotExist()
-        compose.onNodeWithText("Journal").assertDoesNotExist()
+        compose.onNodeWithText("Journal").assertIsDisplayed()
         compose.onNodeWithTag("goal-Steps").assertIsDisplayed()
         compose.onNodeWithTag("goal-Calories").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/screenshots/overhaul-home.png")

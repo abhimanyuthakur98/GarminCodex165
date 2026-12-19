@@ -47,15 +47,15 @@ import kotlin.math.roundToInt
     }
 }
 
-@Composable internal fun HomeShortcuts(day:ConnectedDay?,days:List<ConnectedDay>,goals:PersonalGoals,workouts:List<Workout>,selected:String,onFitness:()->Unit,onWorkouts:()->Unit,onJournal:()->Unit) {
+@Composable internal fun HomeShortcuts(day:ConnectedDay?,days:List<ConnectedDay>,goals:PersonalGoals,workouts:List<Workout>,selected:String,onFitness:()->Unit,onWorkouts:()->Unit) {
     val p=LocalPulseStyle.current
     val fitness=remember(days,goals.age){FitnessAgeModel.calculate(days,goals.age,LocalDate.now())}
-    val sessions=workouts.count{Instant.ofEpochMilli(it.start).atZone(ZoneId.systemDefault()).toLocalDate().toString()==selected}
+    val sessions=trainingSessions(workouts,System.currentTimeMillis()).count{Instant.ofEpochMilli(it.start).atZone(ZoneId.systemDefault()).toLocalDate().toString()==selected}
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         OverviewStat("Fitness age",fitness.age?.let{String.format(java.util.Locale.US,"%.1f",it)} ?: "—","View estimate & actions ›",Modifier.weight(1f),onFitness)
         OverviewStat("Workouts",sessions.toString(),"Recorded on this day ›",Modifier.weight(1f),onWorkouts)
     }
-    OutlinedButton(onClick=onJournal,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(16.dp)) { Text("How are you feeling?  ·  Check in",color=p.primary) }
+
 }
 
 @Composable internal fun TrendOverview(days:List<ConnectedDay>) {

@@ -62,6 +62,7 @@ private fun clock(t: Long?) = t?.let { Instant.ofEpochMilli(it).atZone(ZoneId.sy
     var homeSection by rememberSaveable { mutableStateOf("Favourites") }
     var editHome by rememberSaveable { mutableStateOf(false) }
     var arrangeHome by rememberSaveable { mutableStateOf(false) }
+    var calendarOpen by rememberSaveable { mutableStateOf(false) }
     var expandedToday by rememberSaveable { mutableStateOf(false) }
     var journalRequest by rememberSaveable { mutableIntStateOf(0) }
     var journalDate by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
@@ -69,6 +70,7 @@ private fun clock(t: Long?) = t?.let { Instant.ofEpochMilli(it).atZone(ZoneId.sy
     var goalEditor by rememberSaveable { mutableStateOf<String?>(null) }
     var page by rememberSaveable { mutableIntStateOf(preferences.startPage.coerceIn(0, 5)) }; var metric by rememberSaveable { mutableIntStateOf(0) }
     var settingsSection by rememberSaveable { mutableStateOf("Overview") }
+    var ageReturn by rememberSaveable { mutableIntStateOf(0) }
     var settingsReturnPage by rememberSaveable { mutableIntStateOf(0) }
     var selected by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var preview by rememberSaveable { mutableStateOf(false) }
@@ -82,9 +84,11 @@ private fun clock(t: Long?) = t?.let { Instant.ofEpochMilli(it).atZone(ZoneId.sy
     val focusManager=androidx.compose.ui.platform.LocalFocusManager.current
     val notices=remember{SnackbarHostState()}
     LaunchedEffect(message){if(message!=null){notices.showSnackbar(message,withDismissAction=true,duration=SnackbarDuration.Long);onDismissMessage()}}
-    BackHandler(enabled=page!=0 || expandedToday || preview || homeSection!="Favourites") {
-        if(page==6) page=3
+    BackHandler(enabled=calendarOpen || page!=0 || expandedToday || preview || homeSection!="Favourites") {
+        if(page==0 && calendarOpen) calendarOpen=false
+        else if(page==6) page=3
         else if(page==3) page=settingsReturnPage
+        else if(page==2) page=ageReturn
         else if(page!=0) {page=0;expandedToday=false}
         else if(expandedToday) expandedToday=false
         else if(homeSection!="Favourites") homeSection="Favourites"
@@ -93,35 +97,35 @@ private fun clock(t: Long?) = t?.let { Instant.ofEpochMilli(it).atZone(ZoneId.sy
     }
     Scaffold(containerColor = Ink, topBar = {
         Column(Modifier.statusBarsPadding().padding(horizontal=18.dp,vertical=4.dp)) {
-            PulseHeader(sync.busy,onSync,sync.lastSync,sync.phase,onSettings={if(page!=3 && page!=6){settingsReturnPage=page;page=3}},onBack=if(page==3 || page==6) ({page=if(page==6)3 else settingsReturnPage}) else null)
+            PulseHeader(sync.busy,onSync,sync.lastSync,page!=3 && page!=6,date=selected.takeIf{page==0},toggleDate={calendarOpen=!calendarOpen},onSettings={if(page!=3 && page!=6){settingsReturnPage=page;page=3}},onBack=if(page==2) ({page=ageReturn}) else if(page==3 || page==6) ({page=if(page==6)3 else settingsReturnPage}) else null)
             if(sync.busy) LinearProgressIndicator(progress={sync.progress},modifier=Modifier.fillMaxWidth().height(2.dp),color=Blue,trackColor=Card)
         }
     }, snackbarHost={SnackbarHost(notices)}, bottomBar = {
-        if(page!=3 && page!=6) PulseDock(page) { target -> focusManager.clearFocus();if(page==target) { if(target==0){selected=LocalDate.now().toString();expandedToday=false;homeSection="Favourites"};scope.launch{scrolls[target].animateScrollTo(0)} } else page=target }
+        if(page!=3 && page!=6) PulseDock(if(page==2)1 else page) { target -> focusManager.clearFocus();calendarOpen=false;if(target==5 && page!=5){journalDate=if(page==0)selected else LocalDate.now().toString();journalRequest++;scope.launch{scrolls[5].scrollTo(0)}};if(page==target) { if(target==0){selected=LocalDate.now().toString();expandedToday=false;homeSection="Favourites"};scope.launch{scrolls[target].animateScrollTo(0)} } else page=target }
     }) { padding ->
         val pullState=androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing=sync.busy,onRefresh={if(!sync.busy)onSync()},state=pullState,modifier=Modifier.padding(padding).fillMaxSize().testTag("refresh-surface"),indicator={
             if(!sync.busy && pullState.distanceFraction>0f) Text("Pull to refresh",modifier=Modifier.align(Alignment.TopCenter).background(Card,RoundedCornerShape(12.dp)).padding(12.dp),color=Blue)
         }) {
-        Column(Modifier.fillMaxSize().verticalScroll(scrolls[page]).padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(if(page==0 && !expandedToday) 14.dp else 16.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(scrolls[page]).padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(if(page==0 && !expandedToday) 14.dp else 16.dp)) {
 
             if (preview) Row(Modifier.fillMaxWidth().background(Color(0xFF483F21), RoundedCornerShape(8.dp)).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text("PREVIEW • synthetic data", fontSize = 11.sp); Text("Exit", Modifier.clickable { preview = false }, color = Blue) }
             tabState.SaveableStateProvider(page) {
-            Column(pageMotion(page),verticalArrangement=Arrangement.spacedBy(if(page==0 && !expandedToday) 8.dp else 14.dp)) {
+            Column(pageMotion(page),verticalArrangement=Arrangement.spacedBy(if(page==0 && !expandedToday) 10.dp else 12.dp)) {
             when (page) {
                 0 -> {
-                    TodayDate(selected, { selected = it }, { journalDate=selected;journalRequest++;page=5 })
-                    if(!preview) SyncStatusStrip(sync,onSync,{page=6})
+                    if(calendarOpen) DateControls(selected,{ selected=it },{calendarOpen=false})
+                    if(!preview && (sync.lastSync==0L || sync.lastError.isNotBlank() || sync.unavailable.isNotEmpty())) SyncStatusStrip(sync,onSync,{page=6})
                     if(!expandedToday) {
                         HomeSections(homeSection,{homeSection=it;scope.launch{scrolls[0].scrollTo(0)}})
                         when(homeSection) {
-                            "Favourites" -> HoldToArrange({arrangeHome=true}) { TodaySnapshot(day,sync,goals,needState,{if(!arrangeHome)detail=it},{if(!arrangeHome)page=6},history=days,preferences=preferences,cacheLoading=cacheLoading) }
+                            "Favourites" -> HoldToArrange({arrangeHome=true}) { TodaySnapshot(day,sync,goals,needState,{if(!arrangeHome)detail=it},{if(!arrangeHome)page=6},history=days,preferences=preferences,cacheLoading=cacheLoading,onDate={selected=it;scope.launch{scrolls[0].scrollTo(0)}}) }
                             "Activity" -> { DataFreshness(day,sync,"activity");ActivityTiles(day,goals,chartEntrance(day?.updatedAt ?: 0L),{detail=it},sync);WeekActivity(days,selected,goals);TimelineCard(day){detail="sleep"};TrainingSummary(workouts) }
                             "Sleep hub" -> SleepHub(day,days,selected,goals,needState,onGoals,sync,{detail="sleep"},{profile=true})
                             "Vitals" -> { DataFreshness(day,sync,"health");VitalGrid(day){detail=it};BaselineCard(days) }
                             "Weekly" -> WeeklyHub(days,workouts,goals,needState)
                         }
-                        HomeShortcuts(day,days,goals,workouts,selected,onFitness={page=2},onWorkouts={page=4},onJournal={journalDate=selected;journalRequest++;page=5})
+                        if(homeSection=="Favourites") HomeShortcuts(day,days,goals,workouts,selected,onFitness={ageReturn=0;page=2},onWorkouts={page=4})
                         TextButton(onClick={expandedToday=true},modifier=Modifier.fillMaxWidth()){Text("All details")}
                     } else {
                     TextButton(onClick={expandedToday=false}) { Text("‹ Back to snapshot") }
@@ -148,7 +152,7 @@ private fun clock(t: Long?) = t?.let { Instant.ofEpochMilli(it).atZone(ZoneId.sy
                                     "timeline" -> TimelineCard(day) { detail = "sleep" }
                                     "sleep" -> Box(Modifier.clickable(onClickLabel = "Sleep details") { detail = "sleep" }) { SleepPanel(day, needState, true) }
                                     "heart" -> Box(Modifier.clickable(onClickLabel = "Heart rate details") { detail = "hr" }) { HeartPanel(day) }
-                                    "fitness" -> Panel { Label("FITNESS AGE • PULSE LAB", Green); Text("Your habits, in perspective.", fontSize = 23.sp, fontWeight = FontWeight.Bold); TextButton(onClick = { page = 2 }) { Text("Explore Fitness Age ↗") } }
+                                    "fitness" -> Panel { Label("FITNESS AGE • PULSE LAB", Green); Text("Your habits, in perspective.", fontSize = 23.sp, fontWeight = FontWeight.Bold); TextButton(onClick = { ageReturn=0;page = 2 }) { Text("Explore Fitness Age ↗") } }
                                 }
                             } }
                             TextButton(onClick = { page = 3 }) { Text("Customise detailed view") }
@@ -160,7 +164,7 @@ private fun clock(t: Long?) = t?.let { Instant.ofEpochMilli(it).atZone(ZoneId.sy
                     Text("${if (preview) "Synthetic preview" else "Device app → Health Connect → Pulse"} • Independent estimates, not Garmin or WHOOP scores.", color = Muted, fontSize = 10.sp)
                 }
                 }
-                1 -> TrendsExplorer(days) { selected=it;expandedToday=false;page=0 }
+                1 -> TrendsExplorer(days,onAge={ageReturn=1;page=2}) { selected=it;expandedToday=false;homeSection="Favourites";page=0;scope.launch{scrolls[0].scrollTo(0)} }
                 2 -> FitnessAgePage(if (preview) (1L..28L).map { previewDay(LocalDate.now().minusDays(it).toString()) } else days, goals) { goalEditor = "age" }
                 5 -> JournalPage(journal, habits, days, workouts, onJournal, onHabit, onDeleteJournal, onClearJournal, reminder, onReminder, journalDate, journalRequest)
                 4 -> WorkoutLibrary(workouts, checkIns, restState, maxState, onCheckIn, onImportFit, onConnect, onRemoveWorkout, workoutMessage, importingFit, miles, onMiles,onWorkoutMetrics,sync.granted)

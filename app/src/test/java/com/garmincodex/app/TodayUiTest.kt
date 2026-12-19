@@ -34,6 +34,11 @@ class TodayUiTest {
         compose.setContent { PulseTheme { PulseDashboard(listOf(previewDay(today.toString()),previewDay(yesterday)),SyncState(lastSync=System.currentTimeMillis()),DashboardState(),"",null,480,190,55,{},{refresh++},{},{},{},{_,_,_->},{},{},{}) } }
         compose.onNodeWithContentDescription("Pulse 165").assertIsDisplayed()
         compose.onNodeWithText("PULSE / 165").assertDoesNotExist()
+        compose.onNodeWithText("Health data imported").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Steps on $yesterday, 8642").performClick()
+        compose.onNodeWithText("Open day ↗").performClick()
+        compose.onNodeWithText(today.minusDays(1).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")),substring=true).assertExists()
+        compose.onNodeWithText("Today").performClick()
         compose.onNodeWithContentDescription("Sync health data").performClick()
         compose.runOnIdle{assertEquals(1,refresh)}
         compose.onNodeWithText("YOUR MORNING BRIEFING").assertDoesNotExist()

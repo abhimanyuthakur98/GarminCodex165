@@ -66,6 +66,7 @@ class DashboardUiTest {
         compose.onNodeWithText("CALORIE BREAKDOWN").performScrollTo()
         compose.onNode(isDialog()).captureRoboImage("build/screenshots/calories-detail.png")
         compose.onNodeWithText("‹ Back").performScrollTo().performClick()
+        compose.onNodeWithText("Trends").performClick()
         compose.onNodeWithText("Fitness Age").performClick()
         compose.onNodeWithText("EXPERIMENTAL FITNESS AGE").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/screenshots/fitness-age.png")
@@ -84,6 +85,7 @@ class DashboardUiTest {
         compose.onNodeWithTag("goal-input").performTextReplacement("600")
         compose.onNodeWithText("Save goal").performClick()
         compose.runOnIdle { org.junit.Assert.assertEquals(600,goals.activeCalories) }
+        compose.onNodeWithText("Trends").performClick()
         compose.onNodeWithText("Fitness Age").performClick()
         compose.onNodeWithText("Set age").performClick()
         compose.onNodeWithTag("goal-input").performTextInput("32")

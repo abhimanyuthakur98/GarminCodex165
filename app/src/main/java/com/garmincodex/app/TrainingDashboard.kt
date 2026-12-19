@@ -105,10 +105,7 @@ import java.time.format.DateTimeFormatter
         }
     }
     var records by rememberSaveable { mutableStateOf(false) }
-    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-        FilterChip(!records,{records=false},label={Text("Week")})
-        FilterChip(records,{records=true},label={Text("Records")})
-    }
+    PulseTabs(listOf("Week","Records"),if(records)"Records" else "Week",{records=it=="Records"},scrollable=false)
     if(records){
         TrainingRecordsPanel(if(combine)unique else originals,sport,today,zone,miles,open)
         return

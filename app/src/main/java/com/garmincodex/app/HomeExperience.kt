@@ -35,8 +35,9 @@ import kotlin.math.roundToInt
         tabs.forEach { (label,icon) ->
             val active=selected==label
             val tint by androidx.compose.animation.animateColorAsState(if(active)p.primary else p.muted,label="home-category")
-            Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(16.dp)).background(if(active)p.primary.copy(alpha=.28f) else p.surface).selectable(active,role=Role.Tab,onClick={onSelect(label)}).semantics{contentDescription=label},contentAlignment=Alignment.Center) {
-                Icon(androidx.compose.ui.res.painterResource(icon),null,tint=tint,modifier=Modifier.size(24.dp))
+            Row(Modifier.weight(if(active)2.4f else 1f).height(48.dp).clip(RoundedCornerShape(26.dp)).background(if(active)p.primary.copy(alpha=.15f) else Color.Transparent).selectable(active,role=Role.Tab,onClick={onSelect(label)}).semantics{contentDescription=label},verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
+                Icon(androidx.compose.ui.res.painterResource(icon),null,tint=tint,modifier=Modifier.size(21.dp))
+                if(active) Text(" "+if(label=="Favourites")"My day" else label,fontSize=12.sp,color=tint,maxLines=1)
             }
         }
     }
@@ -63,7 +64,7 @@ internal fun metricSource(day:ConnectedDay?,kind:String):String = when(kind) {
     }
 }
 
-@Composable internal fun FavouriteCards(day:ConnectedDay?,sync:SyncState,goals:PersonalGoals,need:Int,onDetail:(String)->Unit,onConnection:()->Unit,history:List<ConnectedDay>,preferences:DashboardPreferences) {
+@Composable internal fun FavouriteCards(day:ConnectedDay?,sync:SyncState,goals:PersonalGoals,need:Int,onDetail:(String)->Unit,onConnection:()->Unit,history:List<ConnectedDay>,preferences:DashboardPreferences,onDate:(String)->Unit) {
     val prefs=preferences.normalized()
     val cards=prefs.homeOrder.filter{it !in prefs.homeHidden}
     if(cards.isEmpty()) Text("Your favourites are empty. Hold here to add cards, or open Settings → Arrange Home.",color=LocalPulseStyle.current.muted)
@@ -73,15 +74,12 @@ internal fun metricSource(day:ConnectedDay?,kind:String):String = when(kind) {
         if(id in setOf("activity","sleep","week")) {
             when(id) {
                 "activity" -> {
-                    Column(Modifier.fillMaxWidth().lightCard(LocalPulseStyle.current,LocalPulseStyle.current.secondary,22,.16f).padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
-                        Text("Daily activity",color=LocalPulseStyle.current.secondary,fontWeight=FontWeight.Bold)
-                        Text(dailyTakeaway(day,sync,goals),fontSize=12.sp,color=LocalPulseStyle.current.muted)
-                    }
+                    ActivityFocus(day,sync,goals,history,onDetail,onConnection,onDate)
                     ActivityTiles(day,goals,chartEntrance(day?.date ?: ""),onDetail,sync)
-                    ActivityImportStatus(day,sync,onConnection)
+                    if(day?.steps==null || day.activeCalories==null || unavailableForMetric(sync,"activity")) ActivityImportStatus(day,sync,onConnection)
                 }
                 "sleep" -> SleepHero(day,need,compact=true){onDetail("sleep")}
-                "week" -> WeekActivity(history,day?.date ?: LocalDate.now().toString(),goals)
+                "week" -> if("activity" !in cards) WeekActivity(history,day?.date ?: LocalDate.now().toString(),goals) else WeekTotals(history,day,goals)
             }
             position++
         } else {
