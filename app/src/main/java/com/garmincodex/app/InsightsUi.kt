@@ -116,7 +116,7 @@ private fun time(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault(
     var edit by remember { mutableStateOf(false) }
 
     MetricWindow(kind,origin,onClose) { close ->
-        Surface(Modifier.fillMaxSize(),color=Color.Transparent) {
+        Surface(Modifier.fillMaxSize(),color=Color.Transparent,contentColor=Color.White) {
             Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val d=shown
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { TextButton(onClick = close) { Text("‹ Back") }; Spacer(Modifier.weight(1f)); if (kind == "steps" || kind == "calories") TextButton(onClick = { edit = true }) { Text("Edit goal") } }

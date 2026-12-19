@@ -76,7 +76,7 @@ internal enum class TrendMetric(val title:String,val unit:String) {
     val known=values.filterNotNull()
     val range=known+bands.filterNotNull().flatMap{listOf(it.lower,it.upper)}
     val bars=metric in listOf(TrendMetric.STEPS,TrendMetric.CALORIES,TrendMetric.ENERGY,TrendMetric.SLEEP)
-    val (floor,ceiling)=plotLimits(range,bars)
+    val (floor,ceiling)=plotLimits(range,bars,metric==TrendMetric.SLEEP)
     val accent=when(metric){
         TrendMetric.SLEEP -> palette.violet
         TrendMetric.CALORIES,TrendMetric.ENERGY -> palette.warm
@@ -102,7 +102,7 @@ internal enum class TrendMetric(val title:String,val unit:String) {
                 for(i in 4 downTo 0){
                     val tick=floor+(ceiling-floor)*i/4
                     val axis=when(metric){
-                        TrendMetric.SLEEP -> "%.1fh".format(tick/60)
+                        TrendMetric.SLEEP -> if(tick%60.0==0.0)"${(tick/60).toInt()}h" else "%.1fh".format(tick/60)
                         TrendMetric.STRAIN -> "%.1f".format(tick)
                         else -> if(tick>=10000)"%.1fk".format(tick/1000) else tick.roundToInt().toString()
                     }
@@ -169,9 +169,10 @@ internal enum class TrendMetric(val title:String,val unit:String) {
     }
 }
 
-internal fun plotLimits(values:List<Double>,bars:Boolean):Pair<Double,Double> {
+internal fun plotLimits(values:List<Double>,bars:Boolean,sleep:Boolean=false):Pair<Double,Double> {
     val low=values.minOrNull() ?: 0.0
     val high=values.maxOrNull() ?: 0.0
+    if(sleep)return 0.0 to 120.0*kotlin.math.ceil(high/120.0).coerceAtLeast(1.0)
     val padding=maxOf(2.0,(high-low)*.15)
     val bottom=if(bars)0.0 else kotlin.math.floor((low-padding).coerceAtLeast(0.0))
     val step=kotlin.math.ceil(((if(bars)high else high+padding)-bottom)/4).coerceAtLeast(1.0)
