@@ -35,7 +35,7 @@ import kotlin.math.roundToInt
         tabs.forEach { (label,icon) ->
             val active=selected==label
             val tint by androidx.compose.animation.animateColorAsState(if(active)p.primary else p.muted,label="home-category")
-            Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(16.dp)).background(if(active)p.primary.copy(alpha=.18f) else p.surface).selectable(active,role=Role.Tab,onClick={onSelect(label)}).semantics{contentDescription=label},contentAlignment=Alignment.Center) {
+            Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(16.dp)).background(if(active)p.primary.copy(alpha=.28f) else p.surface).selectable(active,role=Role.Tab,onClick={onSelect(label)}).semantics{contentDescription=label},contentAlignment=Alignment.Center) {
                 Icon(androidx.compose.ui.res.painterResource(icon),null,tint=tint,modifier=Modifier.size(24.dp))
             }
         }
@@ -73,8 +73,8 @@ internal fun metricSource(day:ConnectedDay?,kind:String):String = when(kind) {
         if(id in setOf("activity","sleep","week")) {
             when(id) {
                 "activity" -> {
-                    Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
-                        Text("Daily activity",fontWeight=FontWeight.SemiBold)
+                    Column(Modifier.fillMaxWidth().lightCard(LocalPulseStyle.current,LocalPulseStyle.current.secondary,22,.16f).padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                        Text("Daily activity",color=LocalPulseStyle.current.secondary,fontWeight=FontWeight.Bold)
                         Text(dailyTakeaway(day,sync,goals),fontSize=12.sp,color=LocalPulseStyle.current.muted)
                     }
                     ActivityTiles(day,goals,chartEntrance(day?.date ?: ""),onDetail,sync)

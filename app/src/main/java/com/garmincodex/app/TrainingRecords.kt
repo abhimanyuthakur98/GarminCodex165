@@ -63,7 +63,7 @@ private fun recordTime(ms:Long):String {
     val blocks=remember(rows,sport,monday,zone) { trainingBlocks(rows,monday.minusWeeks(1),zone,sport) }
     val recent=TrainingPeriod(blocks.takeLast(4))
     val prior=TrainingPeriod(blocks.take(4))
-    Column(Modifier.fillMaxWidth().background(p.surface,RoundedCornerShape(24.dp)).padding(16.dp),
+    Column(Modifier.fillMaxWidth().lightCard(p,p.secondary,28,.21f).padding(16.dp),
         verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Text("$sport · Training consistency",fontWeight=FontWeight.Bold,fontSize=18.sp)
         Text("${recent.weeks} of 4 weeks",fontSize=30.sp,color=p.primary,fontWeight=FontWeight.Bold)
@@ -95,7 +95,7 @@ private fun recordTime(ms:Long):String {
     records.forEach { record ->
         val w=record.workout
         val distance=RunningMetrics.valid(w.distanceMeters)?.let { RunningMetrics.distance(it,miles) }
-        Row(Modifier.fillMaxWidth().background(p.surface,RoundedCornerShape(20.dp)).clickable { open(w.id) }.padding(16.dp),
+        Row(Modifier.fillMaxWidth().lightCard(p,if(record.distance)p.warm else p.primary,22,.25f).clickable { open(w.id) }.padding(16.dp),
             verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(record.title,fontWeight=FontWeight.SemiBold)

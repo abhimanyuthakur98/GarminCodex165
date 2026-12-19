@@ -17,9 +17,16 @@ import kotlin.math.roundToInt
 
 @Composable internal fun OverviewStat(label:String,value:String,caption:String,modifier:Modifier=Modifier,onClick:(()->Unit)?=null) {
     val p=LocalPulseStyle.current
-    Column(modifier.background(Brush.verticalGradient(listOf(p.primary.copy(alpha=.10f).compositeOver(p.surface),Color.White.copy(alpha=.035f).compositeOver(p.surface))),RoundedCornerShape(22.dp)).border(1.dp,p.primary.copy(alpha=.18f),RoundedCornerShape(22.dp)).then(if(onClick!=null)Modifier.clickable(role=Role.Button,onClick=onClick) else Modifier).padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-        Text(label,color=p.muted,fontSize=12.sp)
-        androidx.compose.foundation.text.BasicText(value,maxLines=1,autoSize=androidx.compose.foundation.text.TextAutoSize.StepBased(18.sp,28.sp),style=androidx.compose.ui.text.TextStyle(color=Color.White,fontWeight=FontWeight.Medium,letterSpacing=(-.7).sp))
+    val tone=when {
+        label.contains("Heart",true) || label.contains("HR") -> Color(0xFFFF7897)
+        label.contains("Recovery",true) -> p.secondary
+        label.contains("strain",true) -> p.warm
+        label.contains("sleep",true) -> p.violet
+        else -> p.primary
+    }
+    Column(modifier.lightCard(p,tone,23,.29f).then(if(onClick!=null)Modifier.clickable(role=Role.Button,onClick=onClick) else Modifier).padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+        Text(label,color=tone,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
+        androidx.compose.foundation.text.BasicText(value,maxLines=1,autoSize=androidx.compose.foundation.text.TextAutoSize.StepBased(18.sp,32.sp),style=androidx.compose.ui.text.TextStyle(color=Color.White,fontWeight=FontWeight.Bold,letterSpacing=(-.7).sp))
         Text(caption,color=p.muted,fontSize=10.sp)
     }
 }

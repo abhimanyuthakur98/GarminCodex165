@@ -42,8 +42,7 @@ private fun clock(t: Long?) = t?.let { Instant.ofEpochMilli(it).atZone(ZoneId.sy
 @Composable private fun Label(text: String, color: Color = Muted) { Text(text, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp, color = color) }
 @Composable private fun Panel(content: @Composable ColumnScope.() -> Unit) {
     val palette = LocalPulseStyle.current
-    val Card = palette.surface
- Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(palette.surface, Card)), RoundedCornerShape(24.dp)).border(1.dp, Color.White.copy(alpha = .06f), RoundedCornerShape(24.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content) }
+ Column(Modifier.fillMaxWidth().lightCard(palette,palette.primary).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content) }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable fun PulseDashboard(days: List<ConnectedDay>, sync: SyncState, live: DashboardState, connection: String, message: String?, sleepNeed: Int, maximumHr: Int, restingHr: Int,

@@ -58,7 +58,7 @@ internal fun trainingBlocks(rows:List<Workout>,last:LocalDate,zone:ZoneId,sport:
         1 -> if(b.workouts.size==1) "1 session" else "${b.workouts.size} sessions"
         else -> b.meters?.let { RunningMetrics.distance(it,miles) } ?: "—"
     }
-    Column(Modifier.fillMaxWidth().background(p.surface,RoundedCornerShape(26.dp)).padding(16.dp),
+    Column(Modifier.fillMaxWidth().lightCard(p,accent,28,.22f).padding(16.dp),
         verticalArrangement=Arrangement.spacedBy(6.dp)) {
         Text("8 weeks · $sport",fontWeight=FontWeight.SemiBold,fontSize=18.sp)
         Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {

@@ -1,3 +1,7 @@
+## 0.35.0 — visual redesign
+
+Dark gradient cards, segmented step progress, an active calorie arc, a floating navigation bar and highlighted trend charts. Journal → Rhythm includes monthly streaks. Tap a day to open its check-in. The 12-week heatmap remains below the calendar. Existing preferences, permissions and measurement calculations are unchanged.
+
 ## 0.34.0 — personal records and training consistency
 
 Workouts → Records uses the active sport and grouping preference. Compare two four-week blocks ending last Sunday, based on recorded session starts. Time differences require sessions in every week. Personal records span all imported dates. Distance milestones rank whole sessions at 100–102% of the target by elapsed time including pauses. Tap a record to inspect the original workout. No new permissions.

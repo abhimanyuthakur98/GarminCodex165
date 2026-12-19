@@ -8,7 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.*
@@ -73,12 +73,12 @@ internal enum class TrendMetric(val title:String,val unit:String) {
     val range=known+bands.filterNotNull().flatMap{listOf(it.lower,it.upper)}
     val max=(range.maxOrNull() ?: 1.0).coerceAtLeast(1.0)*1.1
     val reveal=chartEntrance()
-    Column(Modifier.fillMaxWidth().background(palette.surface,androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().lightCard(palette,palette.primary,28,.15f).padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         Text(metric.format(values[selected]),fontSize=28.sp,fontWeight=FontWeight.Bold,color=Lime)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(date.format(DateTimeFormatter.ofPattern("d MMM"))+if(date==today) " · so far" else "",fontSize=12.sp,color=Color.Gray,modifier=Modifier.padding(top=12.dp));TextButton(onClick={onDay(date.toString())},enabled=byDate[date.toString()]!=null){Text("Open day ›")}}
         Text(metricSource(byDate[date.toString()],metricKind(metric)),fontSize=11.sp,color=palette.muted)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(metric.unit,fontSize=10.sp,color=Color.Gray);Text("Scale 0–${max.roundToInt()} ${metric.unit}",fontSize=10.sp,color=Color.Gray)}
-        Canvas(Modifier.fillMaxWidth().height(140.dp).semantics{contentDescription="${metric.title} trend chart. Use date slider below."}.chartScrub(Triple(metric,period,endDate)){selected=chartIndex(it,period)}) {
+        Canvas(Modifier.fillMaxWidth().height(166.dp).semantics{contentDescription="${metric.title} trend chart. Use date slider below."}.chartScrub(Triple(metric,period,endDate)){selected=chartIndex(it,period)}) {
             val width=size.width/period
             fun y(value:Double)=size.height*(1-value/max).toFloat()
             repeat(4){i->drawLine(Color.White.copy(alpha=.06f),Offset(0f,size.height*i/3),Offset(size.width,size.height*i/3))}
@@ -86,8 +86,25 @@ internal enum class TrendMetric(val title:String,val unit:String) {
             clipRect(right=size.width*reveal){
                 dates.indices.forEach{i->
                     bands[i]?.let{b->drawRect(palette.violet.copy(alpha=.25f),Offset(i*width+1,y(b.upper)),androidx.compose.ui.geometry.Size((width-2).coerceAtLeast(1f),(y(b.lower)-y(b.upper)).coerceAtLeast(2f)))}
-                    values[i]?.let{v->drawCircle(Lime,3.dp.toPx(),Offset((i+.5f)*width,y(v)))}
-                    if(i>0 && values[i]!=null && values[i-1]!=null)drawLine(Lime,Offset((i-.5f)*width,y(values[i-1]!!)),Offset((i+.5f)*width,y(values[i]!!)),2.dp.toPx())
+                    values[i]?.let { v ->
+                        val end=Offset((i+.5f)*width,y(v))
+                        if(i>0) values[i-1]?.let { prior ->
+                            val start=Offset(end.x-width,y(prior))
+                            val area=Path().apply {
+                                moveTo(start.x,start.y);lineTo(end.x,end.y)
+                                lineTo(end.x,size.height);lineTo(start.x,size.height);close()
+                            }
+                            drawPath(area,Brush.verticalGradient(listOf(Lime.copy(alpha=.34f),Lime.copy(alpha=0f))))
+                            drawLine(Lime.copy(alpha=.13f),start,end,8.dp.toPx(),StrokeCap.Round)
+                            drawLine(Lime,start,end,2.dp.toPx(),StrokeCap.Round)
+                        }
+                        drawCircle(Lime,if(period>30)1.dp.toPx() else 3.dp.toPx(),end)
+                    }
+                }
+                values[selected]?.let {
+                    val point=Offset((selected+.5f)*width,y(it))
+                    drawCircle(Lime.copy(.24f),11.dp.toPx(),point)
+                    drawCircle(Color.White,5.dp.toPx(),point)
                 }
             }
         }

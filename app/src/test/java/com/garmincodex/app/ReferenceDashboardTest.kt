@@ -53,8 +53,14 @@ class ReferenceDashboardTest {
         assertEquals(RhythmStats(2,2,3),rhythmStats(dates,today))
         assertEquals(RhythmStats(0,0,0),rhythmStats(emptySet(),today))
         val entries=(0L..65L).filter{it%3!=0L}.map{JournalEntry(today.minusDays(it).toString(),3,null,null,null,null,"")}
-        compose.setContent{PulseTheme{Surface{Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){JournalRhythm(entries)}}}}
+        var opened:LocalDate?=null
+        compose.setContent{PulseTheme{Surface{Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){JournalRhythm(entries){opened=it}}}}}
         compose.onNodeWithText("Current streak").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/screenshots/journal-rhythm.png")
+        compose.onNodeWithContentDescription("Next streak month").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Previous streak month").performClick()
+        compose.onNodeWithContentDescription("Next streak month").performClick()
+        compose.onNodeWithContentDescription("Journal $today, no check-in").performClick()
+        compose.runOnIdle { assertEquals(today,opened) }
     }
 }

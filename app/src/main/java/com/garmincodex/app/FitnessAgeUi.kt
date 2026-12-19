@@ -46,10 +46,10 @@ private fun ageNumber(value:Double)=String.format(Locale.US,"%.1f",value)
     key(section) { Column(pageMotion(section),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         when(section) {
             "Overview" -> {
-                Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(palette.primary.copy(alpha=.08f).compositeOver(palette.surface),palette.surface)),RoundedCornerShape(26.dp)).border(1.dp,Color.White.copy(alpha=.06f),RoundedCornerShape(26.dp)).padding(20.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) {
+                Row(Modifier.fillMaxWidth().lightCard(palette,palette.violet,30,.31f).padding(20.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         Text("EXPERIMENTAL FITNESS AGE",fontSize=9.sp,color=AgeMuted,letterSpacing=1.sp)
-                        androidx.compose.foundation.text.BasicText(result.age?.let(::ageNumber) ?: "Learning",maxLines=1,autoSize=androidx.compose.foundation.text.TextAutoSize.StepBased(24.sp,48.sp),style=androidx.compose.ui.text.TextStyle(color=Color.White,fontWeight=FontWeight.Medium))
+                        androidx.compose.foundation.text.BasicText(result.age?.let(::ageNumber) ?: "Learning",maxLines=1,autoSize=androidx.compose.foundation.text.TextAutoSize.StepBased(24.sp,54.sp),style=androidx.compose.ui.text.TextStyle(color=Color.White,fontWeight=FontWeight.Bold))
                         Text(result.age?.let{"${ageNumber(abs(it-goals.age!!))} years ${if(it<=goals.age) "below" else "above"} your age"} ?: "${result.days}/14 qualifying days",fontSize=12.sp,color=AgeMint)
                     }
                     Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -112,7 +112,7 @@ private fun ageNumber(value:Double)=String.format(Locale.US,"%.1f",value)
 
     val reveal=chartEntrance()
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        factors.forEachIndexed{i,factor->Column(Modifier.weight(1f).background(palette.surface,RoundedCornerShape(16.dp)).border(1.dp,if(i==selected) FactorColors[i] else Color.Transparent,RoundedCornerShape(16.dp)).clickable(role=Role.Button,onClickLabel="Explore ${factor.name}"){onFactor(i)}.padding(horizontal=6.dp,vertical=10.dp).semantics{contentDescription="${factor.name}: ${factor.score.roundToInt()} out of 100"},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)) {
+        factors.forEachIndexed{i,factor->Column(Modifier.weight(1f).lightCard(palette,FactorColors[i],16,if(i==selected).36f else .12f).border(1.dp,if(i==selected) FactorColors[i] else Color.Transparent,RoundedCornerShape(16.dp)).clickable(role=Role.Button,onClickLabel="Explore ${factor.name}"){onFactor(i)}.padding(horizontal=6.dp,vertical=10.dp).semantics{contentDescription="${factor.name}: ${factor.score.roundToInt()} out of 100"},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)) {
             Text("${factor.score.roundToInt()}",fontSize=18.sp,fontWeight=FontWeight.Bold,color=FactorColors[i])
             Box(Modifier.height(30.dp).width(18.dp).background(Color.White.copy(alpha=.06f),RoundedCornerShape(8.dp)),contentAlignment=Alignment.BottomCenter){Box(Modifier.fillMaxWidth().fillMaxHeight((factor.score/100*reveal).toFloat().coerceIn(0f,1f)).background(FactorColors[i],RoundedCornerShape(8.dp)))}
             Text(listOf("Move","Sleep","Routine","Cardio")[i],fontSize=10.sp,color=AgeMuted,maxLines=1)

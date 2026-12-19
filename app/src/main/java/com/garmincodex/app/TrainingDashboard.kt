@@ -41,7 +41,7 @@ import java.time.format.DateTimeFormatter
 }
 @Composable private fun SessionRow(w:Workout,miles:Boolean,rating:WorkoutCheckIn?,open:(String)->Unit){
     val p=LocalPulseStyle.current
-    Row(Modifier.fillMaxWidth().background(p.surface,RoundedCornerShape(18.dp)).clickable{open(w.id)}.padding(14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+    Row(Modifier.fillMaxWidth().lightCard(p,p.primary,20,.12f).clickable{open(w.id)}.padding(14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
         SportIcon(sportOf(w),p.primary)
         Column(Modifier.weight(1f)){
             Text(w.title.takeUnless{it.isBlank() || it.startsWith("Exercise " ) && w.type.startsWith("EXERCISE_")} ?: sportOf(w),fontWeight=FontWeight.SemiBold)
@@ -84,7 +84,7 @@ import java.time.format.DateTimeFormatter
     fun choose(name:String){sport=name;selected=-1;more=false}
     val fmt=DateTimeFormatter.ofPattern("d MMM")
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-        Text("Workouts",fontSize=28.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+        Text("Workouts",fontSize=34.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
         TextButton(onClick={options=!options}){Text(if(options)"Done" else "Options")}
     }
     if(options || raw.isEmpty()){
@@ -132,12 +132,12 @@ import java.time.format.DateTimeFormatter
             .sumOf{w-> dates.take(complete).sumOf{w.elapsedOn(it.minusDays(7),zone)}}
     }
     val reveal=chartEntrance(Triple(sport,week,sessions))
-    Column(Modifier.fillMaxWidth().background(p.surface,RoundedCornerShape(26.dp)).padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+    Column(Modifier.fillMaxWidth().lightCard(p,p.primary,28,.23f).padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
         Row(verticalAlignment=Alignment.CenterVertically){
             Text(sport,modifier=Modifier.weight(1f),fontWeight=FontWeight.SemiBold)
             TextButton(onClick={sessions=!sessions}){Text(if(sessions)"Sessions ⇄" else "Elapsed time ⇄")}
         }
-        Text(if(sessions)"${counts.sum()} sessions" else trainingTime(times.sum()),fontSize=34.sp,fontWeight=FontWeight.Bold,color=p.primary)
+        Text(if(sessions)"${counts.sum()} sessions" else trainingTime(times.sum()),fontSize=40.sp,fontWeight=FontWeight.Bold,color=p.primary)
         Text("Sessions · ${counts.sum()}    Training days · ${times.count{it>0}}",fontSize=12.sp,color=p.muted)
         if(!sessions && previous>0 && times.take(complete).sum()>0)
             Text("First $complete completed days · ${trainingTime(times.take(complete).sum())} vs ${trainingTime(previous)} recorded last week",fontSize=12.sp,color=p.muted)
@@ -147,7 +147,7 @@ import java.time.format.DateTimeFormatter
                 val label=if(sessions)"$value sessions" else trainingTime(value)
                 Column(Modifier.weight(1f).selectable(selected==i,enabled=date<=today,onClick={selected=if(selected==i)-1 else i}).semantics{contentDescription="Training $date, "+if(date>today)"future" else label},horizontalAlignment=Alignment.CenterHorizontally){
                     Box(Modifier.height(105.dp),contentAlignment=Alignment.BottomCenter){
-                        if(date<=today)Box(Modifier.width(18.dp).height((if(value==0L)3f else 5f+95f*reveal*(value.toFloat()/peak)).dp).background(if(value==0L)p.muted.copy(alpha=.25f) else if(selected<0 || selected==i)p.primary else p.primary.copy(alpha=.35f),RoundedCornerShape(6.dp)))
+                        if(date<=today)Box(Modifier.width(18.dp).height((if(value==0L)3f else 5f+95f*reveal*(value.toFloat()/peak)).dp).background(Brush.verticalGradient(if(value==0L)listOf(p.muted,p.muted) else if(selected<0 || selected==i)listOf(p.primary,p.violet.copy(.64f)) else listOf(p.primary.copy(.35f),p.violet.copy(.16f))),RoundedCornerShape(10.dp)))
                     }
                     Text(date.format(DateTimeFormatter.ofPattern("EEE")).take(2),color=if(selected==i)p.primary else p.muted,fontSize=12.sp,modifier=Modifier.padding(top=8.dp))
                 }
