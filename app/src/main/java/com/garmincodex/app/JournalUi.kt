@@ -29,7 +29,7 @@ private val JournalMuted=Color(0xFFA4B2AB)
     LaunchedEffect(openRequest){if(lastRequest!=openRequest){date=initialDate;tab=0;month=YearMonth.from(LocalDate.parse(initialDate)).toString();lastRequest=openRequest}}
     PageHeading("Your journal","DAILY REFLECTION")
     val sections=listOf("Check-in","Patterns","Calendar","Rhythm")
-    PulseTabs(sections,sections[tab],{tab=sections.indexOf(it)})
+    PulseTabs(sections,sections[tab],{tab=sections.indexOf(it)},scrollable=false)
     when(tab) {
         3 -> JournalRhythm(entries){ date=it.toString();tab=0 }
         0 -> {
